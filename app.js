@@ -4,7 +4,8 @@ const $ = s => document.querySelector(s), app = $("#app"), sheet = $("#sheet");
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem("legende-" + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem("legende-" + k, JSON.stringify(v)); } catch { /* geen opslag: spelen gaat gewoon door */ } } };
 let S = store.get("spel", null), hall = store.get("eregalerij", []), view = "home", tab = "score", all = false;
-let form = { sport: "f", name: "", num: 10, nat: "be", pos: "st", trait: "koel" };
+let form = { sport: "f", name: "", num: 10, nat: "be", pos: "st", trait: "koel", adv: false, ownPot: false, ownStart: false, pot: 85, start: 65 };
+let cv = { lg: null, tab: "stand", club: null }; // wat er open staat in het competitiescherm
 
 // ---------- tekenen
 const lum = h => { const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= .04 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
@@ -52,13 +53,24 @@ function setup() {
   <div class="pad"><div class="pickers"><div class="two"><div><label for="name">Naam</label><input class="field" id="name" maxlength="24" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="${esc(form.name)}" placeholder="Voor- en achternaam"></div><div><label for="num">Nummer</label><input class="field" id="num" inputmode="numeric" maxlength="2" autocomplete="off" value="${esc(form.num)}"></div></div>
   <div><label for="nat">Land</label><select class="field" id="nat">${nats.map(n => `<option value="${n.id}"${n.id === form.nat ? " selected" : ""}>${n.n}</option>`).join("")}</select></div>
   <fieldset><legend>Positie</legend><div class="pills">${Object.entries(POS[form.sport]).map(([k, v]) => `<button data-a="pos" data-v="${k}" aria-pressed="${form.pos === k}">${v}</button>`).join("")}</div></fieldset>
-  <fieldset><legend>Karakter</legend><div class="pills">${Object.entries(TRAITS).map(([k, [n, d]]) => `<button data-a="trait" data-v="${k}" aria-pressed="${form.trait === k}">${n}<small>${d}</small></button>`).join("")}</div></fieldset></div>
+  <fieldset><legend>Karakter</legend><div class="pills">${Object.entries(TRAITS).map(([k, [n, d]]) => `<button data-a="trait" data-v="${k}" aria-pressed="${form.trait === k}">${n}<small>${d}</small></button>`).join("")}</div></fieldset>
+  <details class="adv"${form.adv ? " open" : ""}><summary>Potentieel en startniveau<small>Optioneel. Anders beslist het toeval.</small></summary>
+  ${slider("pot", "Potentieel", "Hoe goed je ooit kunt worden")}${slider("start", "Startniveau", `Hoe goed je bent op je ${F ? "zeventiende" : "achttiende"}`)}<p class="sub small">Halen wat erin zit, hangt nog altijd af van je keuzes, je speelminuten en je lichaam. In je eregalerij staat erbij dat je zelf je startpunt koos.</p></details></div>
   <div class="foot stick"><button class="btn" data-a="begin">Begin je carrière</button></div></div>`;
+}
+const RANGE = { f: { pot: [65, 99], start: [50, 85] }, b: { pot: [68, 99], start: [58, 88] } };
+const REF = { f: [[94, "Lamine Yamal"], [91, "Harry Kane"], [88, "Bukayo Saka"], [84, "Kevin De Bruyne"], [81, "Nicolo Tresoldi"], [78, "Hans Vanaken"]], b: [[98, "Nikola Jokić"], [95, "Victor Wembanyama"], [92, "Jamal Murray"], [87, "Bam Adebayo"], [82, "De'Aaron Fox"], [76, "Tobias Harris"]] };
+const levelText = v => { const w = v >= 95 ? "een van de besten ooit" : v >= 90 ? "wereldtop" : v >= 85 ? "wereldster" : v >= 80 ? "topspeler" : v >= 74 ? "sterke prof" : v >= 67 ? "degelijke prof" : "talent in wording";
+  const [d, n] = REF[form.sport].map(([l, n]) => [Math.abs(l - v), n]).sort((a, b) => a[0] - b[0])[0]; return `${w}${d <= 1 ? `, zoals ${n} nu` : ""}`; };
+const limits = k => { const [a, b] = RANGE[form.sport][k]; form[k] = Math.max(a, Math.min(b, +form[k])); return [a, b]; };
+function slider(k, title, sub) {
+  const own = form[k === "pot" ? "ownPot" : "ownStart"], [a, b] = limits(k);
+  return `<fieldset><legend>${title}<small>${sub}</small></legend><div class="pills"><button data-a="own" data-v="${k}0" aria-pressed="${!own}">Verrassing</button><button data-a="own" data-v="${k}1" aria-pressed="${own}">Zelf kiezen</button></div>${own ? `<div class="slide"><output class="num" id="${k}-n" for="${k}">${form[k]}</output><input type="range" id="${k}" min="${a}" max="${b}" value="${form[k]}" aria-label="${title}" aria-describedby="${k}-t"><span class="sub small" id="${k}-t">${levelText(form[k])}</span></div>` : ""}</fieldset>`;
 }
 const preview = () => shirt(form.sport, form.sport === "f" ? { a: "#ffffff", b: "#15181b", pat: "p" } : { a: "#ffffff", b: "#15181b", pat: "p" }, form.name || "Jouw naam", form.num);
 function band() {
   const c = colour(), n = S.card && S.card.club || S.club;
-  return `<div class="band" style="${colours(c)}"><div class="bar"><span>${S.club ? `${seasonName(S.year)}, ${S.age} jaar` : `${S.age} jaar`}</span><button data-a="menu">Overzicht</button></div>
+  return `<div class="band" style="${colours(c)}"><div class="bar"><span>${S.club ? `${seasonName(S.year)}, ${S.age} jaar` : `${S.age} jaar`}</span><span class="acts"><button data-a="comp">Competitie</button><button data-a="menu">Overzicht</button></span></div>
   <div class="who"><div><h1>${esc(S.name)}</h1><p>${esc(n || nationOf(S).n)}${S.loan ? " (uitgeleend)" : ""}</p><p>${POS[S.sport][S.pos]}</p></div>${shirt(S.sport, c, S.name, S.num)}</div></div>
   ${S.club ? `<div class="meters">${[["Niveau", S.abil, 45], ["Coach", S.coach], ["Groep", S.room], ["Fans", S.fans], ["Fysiek", S.body]].map(([l, v, b]) => `<div class="${!b && v < 30 ? "low" : ""}" style="--v:${b ? Math.max(4, (v - b) / (99 - b) * 100) : v}%"><b>${Math.round(v)}</b>${l}<i></i></div>`).join("")}</div>` : ""}`;
 }
@@ -66,7 +78,7 @@ function chip([l, v]) {
   const up = v > 0, t = l === "Geld" ? `${up ? "+" : "−"} ${cash(Math.abs(v))}` : l === "Niveau" || l === "Groeikansen" || l === "Vorm" || l === "Ploeg" ? `${l} ${up ? "omhoog" : "omlaag"}` : l === "Seizoen gemist" ? `${Math.max(2, Math.round(-v * 42))} weken aan de kant` : `${l} ${up ? "+" : "−"}${Math.abs(v)}`;
   return `<li class="${up ? "up" : "down"}">${t}</li>`;
 }
-const optClub = (o, i) => `<button class="opt club" data-a="pick" data-v="${i}">${shirt(S.sport, club(o.club), "", S.num)}<span>${esc(o.l)}${o.stay ? " (blijven)" : ""}${o.tag ? ` (${esc(o.tag.toLowerCase())})` : ""}<small>${esc(o.sub)}</small>${o.role ? `<small class="wage"><span>${o.role}</span><span>${cash(o.wage)}/jaar</span><span>${o.years} jaar</span></small>` : ""}</span></button>`;
+const optClub = (o, i) => `<div class="${CLUBS[o.club] || TEAMS[o.club] ? "offer" : ""}"><button class="opt club" data-a="pick" data-v="${i}">${shirt(S.sport, club(o.club), "", S.num)}<span>${esc(o.l)}${o.stay ? " (blijven)" : ""}${o.tag ? ` (${esc(o.tag.toLowerCase())})` : ""}<small>${esc(o.sub)}</small>${o.role ? `<small class="wage"><span>${o.role}</span><span>${cash(o.wage)}/jaar</span><span>${o.years} jaar</span></small>` : ""}</span></button>${CLUBS[o.club] || TEAMS[o.club] ? `<button class="info" data-a="cinfo" data-v="${esc(o.club)}" aria-label="Info over ${esc(o.club)}">Info</button>` : ""}</div>`;
 function play() {
   const c = S.card; if (c.type === "end") return ending();
   let h = "", cls = "";
@@ -87,8 +99,59 @@ function season(c) {
   else { rows.push(["Wedstrijden", r.apps], ["Balans", `${r.wins}-${82 - r.wins}, ${r.rank}e in ${TEAMS[r.club].conf === "E" ? "het oosten" : "het westen"}`], ["Play-offs", c.nat && !r.po ? "" : r.po]); if (c.bdo && c.bdo < 16) rows.push(["MVP-stemming", `${c.bdo}e`]); }
   if (c.nat) rows.push(["Toernooi", c.nat]); c.notes.forEach(n => rows.push(["Opmerking", n]));
   const p = [...r.tr.map(n => [n, CUP]), ...r.aw.map(n => [n, MEDAL])];
-  return `<div class="stats">${st}</div>${p.length ? `<ul class="prizes">${p.map(([n, i]) => `<li>${i}<span>${esc(n)}</span></li>`).join("")}</ul>` : ""}<ul class="list">${rows.map(([a, b]) => `<li><span>${esc(a)}</span><span>${esc(b)}</span></li>`).join("")}</ul>`;
+  return `<div class="stats">${st}</div>${p.length ? `<ul class="prizes">${p.map(([n, i]) => `<li>${i}<span>${esc(n)}</span></li>`).join("")}</ul>` : ""}<ul class="list">${rows.map(([a, b]) => `<li><span>${esc(a)}</span><span>${esc(b)}</span></li>`).join("")}</ul>${around(r)}`;
 }
+
+// ---------- competitie: standen, spelers, ploegen
+const dot = c => `<i class="dot" style="--a:${club(c).a};--b:${club(c).b}"></i>`;
+const lgOf = n => CLUBS[n] ? CLUBS[n].lg : "NBA";
+const tableRow = (r, i) => `<li class="${r[0] === S.club ? "me" : ""}"><button data-a="cclub" data-v="${esc(r[0])}"><span class="num">${i + 1}</span>${dot(r[0])}<span>${esc(r[0])}</span>${r.slice(1).map(x => `<span class="n">${x}</span>`).join("")}</button></li>`;
+const people = (rows, unit = "") => `<ol class="ppl">${rows.map((r, i) => `<li class="${r[3] || r[2] === 1 && r.length === 3 ? "me" : ""}"><span class="num">${i + 1}</span>${dot(r[1])}<span>${esc(r[0])}<small>${esc(r[1])}</small></span>${typeof r[2] === "number" && !(r.length === 3 && unit === "-") ? `<span class="num">${unit === "-" ? "" : nf(r[2], S.sport === "b" && r[2] % 1 ? 1 : 0)}</span>` : ""}</li>`).join("")}</ol>`;
+const splitF = L => L.t.map(r => [r[0], r[1], r[2], r[3], r[1] * 3 + r[2]]);
+const confT = (L, cf) => L.t.filter(r => TEAMS[r[0]].conf === cf).map(r => [r[0], r[1], 82 - r[1]]);
+const HEAD = { f: "<span>W</span><span>G</span><span>V</span><span>Ptn</span>", b: "<span>W</span><span>V</span>" };
+const tableHtml = rows => `<div class="tbl ${S.sport}"><div class="hd"><span></span><span></span><span>Ploeg</span>${HEAD[S.sport]}</div><ol>${rows.map(([r, i]) => tableRow(r, i)).join("")}</ol></div>`;
+function around(r) { // op het seizoensscherm: jouw stukje van de stand en de topschutters
+  const F = S.sport === "f", L = S.league && S.league[F ? r.lg : "NBA"]; if (!L) return "";
+  const rows = (F ? splitF(L) : confT(L, TEAMS[r.club].conf)).map((x, i) => [x, i]), me = rows.findIndex(x => x[0][0] === r.club), from = Math.max(0, Math.min(me - 2, rows.length - 5)), h = S.hist[S.hist.length - 1];
+  return `<h2>${F ? "De stand" : TEAMS[r.club].conf === "E" ? "Het oosten" : "Het westen"}</h2>${tableHtml(rows.filter((_, i) => i === 0 || i >= from && i < from + 5))}
+  <h2>${F ? "Topschutters" : "Topscorers"}</h2>${people(L.g.slice(0, 3))}${h && h.bdo[0] ? `<ul class="list">${F ? `<li><span>Champions League</span><span>${esc(h.cl)}</span></li>` : `<li><span>NBA-kampioen</span><span>${esc(h.t.NBA)}</span></li>`}<li><span>${F ? "Ballon d'Or" : "MVP"}</span><span>${esc(h.bdo[0][0])}</span></li></ul>` : ""}
+  <button class="opt more" data-a="comp">Bekijk de hele competitie</button>`;
+}
+function comp() {
+  const F = S.sport === "f", lg = F ? cv.lg : "NBA", L = S.league[lg], inLg = n => lgOf(n) === lg, last = S.hist[S.hist.length - 1];
+  if (cv.club) return clubInfo(cv.club);
+  const tabs = [["stand", "Stand"], ["spelers", "Spelers"], ["ere", "Erelijst"], ["markt", "Transfers"]]; let h = "";
+  if (cv.tab === "stand") {
+    if (!L) { const list = Object.keys(S.world).filter(inLg).sort((a, b) => S.world[b].s - S.world[a].s); h = `<p class="sub">Nog geen stand. Zo sterk zijn de ploegen nu:</p><div class="tbl s"><ol>${list.map((n, i) => tableRow([n, Math.round(S.world[n].s)], i)).join("")}</ol></div>`; }
+    else if (F) { const l = LEAGUES[lg], sp = (a, n) => n < 1 ? null : n === 1 ? `${a}` : `${a}–${a + n - 1}`, z = l.cont ? [[sp(1, 4), l.cont]] : [[sp(1, l.cl), "Champions League"], [sp(l.cl + 1, l.el), "Europa League"], [sp(l.cl + l.el + 1, l.ec), "Conference League"]];
+      h = `${tableHtml(splitF(L).map((r, i) => [r, i]))}<p class="sub small">${z.filter(x => x[0]).map(([a, b]) => `Plaats ${a}: ${b}`).join(". ")}.</p>`; }
+    else h = ["E", "W"].map(cf => `<h3>${cf === "E" ? "Oosten" : "Westen"}</h3>${tableHtml(confT(L, cf).map((r, i) => [r, i]))}`).join("");
+  } else if (cv.tab === "spelers") {
+    const best = S.pl.filter(p => inLg(p[4])).map(p => [p[0], p[4], Math.round(p[3])]); if (S.club && inLg(S.club)) best.push([S.name, S.club, Math.round(S.abil), 1]);
+    const b10 = best.sort((a, b) => b[2] - a[2]).slice(0, 10);
+    h = (L ? (F ? [["Meeste goals", L.g], ["Meeste assists", L.a]] : [["Punten per wedstrijd", L.g], ["Rebounds", L.r], ["Assists", L.a]]).map(([t, r]) => `<h3>${t}</h3>${people(r)}`).join("") : "") + `<h3>Hoogste niveau nu</h3>${people(b10)}`;
+  } else if (cv.tab === "ere") {
+    h = !last ? '<p class="sub">Na je eerste seizoen zie je hier wie alles won.</p>' : `<h3>${F ? "Ballon d'Or" : "MVP-stemming"} ${last.y + 1}</h3>${people(last.bdo.map(x => [x[0], x[1], x[2] ? 1 : null]), "-")}<h3>Kampioenen</h3><ul class="years">${S.hist.slice().reverse().map(x => `<li><b>${seasonName(x.y)}</b><span>${F ? `${esc(LEAGUES[lg].n)}: ` : ""}<strong>${esc(x.t[lg])}</strong>${F ? `<br>Champions League: <strong>${esc(x.cl)}</strong>` : ""}<br>${F ? "Ballon d'Or" : "MVP"}: ${esc((x.bdo[0] || ["niemand"])[0])}</span></li>`).join("")}</ul>`;
+  } else { const list = l => `<ul class="years">${l.map(([n, a, b]) => `<li>${dot(b || a)}<span><strong>${esc(n)}</strong><br>${b ? `${esc(a)} naar ${esc(b)}` : esc(a)}</span></li>`).join("")}</ul>`, go = S.news.filter(x => x[2]), bye = S.news.filter(x => !x[2]);
+    h = S.news.length ? `<h3>${F ? "Grootste transfers" : "Grootste trades"}, zomer ${S.newsYear}</h3>${F ? '<p class="sub small">In alle competities samen.</p>' : ""}${list(go)}${bye.length ? `<h3>Gestopt met spelen</h3>${list(bye)}` : ""}` : '<p class="sub">De eerste transferzomer moet nog komen.</p>'; }
+  return `<div class="top"><h2>${F ? "Competitie" : "NBA"}${last ? ` ${seasonName(last.y)}` : ""}</h2><button data-a="close">Sluiten</button></div>
+  ${F ? `<select class="field" id="cl-lg" aria-label="Kies een competitie">${Object.entries(LEAGUES).map(([k, l]) => `<option value="${k}"${k === lg ? " selected" : ""}>${l.n} (${l.land})</option>`).join("")}</select>` : ""}
+  <div class="tabs">${tabs.map(([k, l]) => `<button data-a="ctab" data-v="${k}" aria-pressed="${cv.tab === k}">${l}</button>`).join("")}</div>${h}${SOURCE}`;
+}
+const SOURCE = '<p class="sub small src">De spelers aan het begin komen uit de echte selecties van december 2026 (bron: ESPN). Hun niveau is onze eigen inschatting. Alles wat daarna gebeurt, is verzonnen.</p>';
+function clubInfo(n) {
+  const F = S.sport === "f", c = club(n), w = S.world[n], lg = lgOf(n), L = S.league[lg], i = L ? L.t.filter(r => F || TEAMS[r[0]].conf === c.conf).findIndex(r => r[0] === n) : -1;
+  const squad = S.pl.filter(p => p[4] === n).map(p => [p[0], p[1], S.year - p[2], Math.round(p[3])]); if (S.club === n) squad.push([S.name, S.pos, S.age, Math.round(S.abil), 1]);
+  squad.sort((a, b) => b[3] - a[3]); const titles = S.hist.filter(h => h.t[lg] === n), cls = S.hist.filter(h => h.cl === n), all = Object.keys(S.world).filter(x => lgOf(x) === lg).sort((a, b) => S.world[b].s - S.world[a].s).indexOf(n) + 1;
+  const rows = [[F ? "Competitie" : "Conference", F ? `${LEAGUES[lg].n}` : c.conf === "E" ? "Oosten" : "Westen"], ["Sterkte", `${Math.round(w.s)}, ${all}e van ${F ? LEAGUES[lg].size : 30}`]];
+  if (i >= 0) { const r = L.t.find(r => r[0] === n); rows.push(["Laatste seizoen", `${i + 1}e, ${F ? `${r[1] * 3 + r[2]} punten` : `${r[1]}-${82 - r[1]}`}`]); }
+  if (titles.length) rows.push([F ? "Landstitels" : "NBA-titels", titles.map(h => h.y + 1).join(", ")]); if (cls.length) rows.push(["Champions League", cls.map(h => h.y + 1).join(", ")]);
+  if (S.club === n) rows.push(["Coach", S.names.coach]);
+  return `<div class="top"><button data-a="cback">${cv.direct ? "Terug naar het spel" : "Terug naar de competitie"}</button></div><div class="cl">${shirt(S.sport, c, "", "")}<h2>${esc(n)}</h2></div>
+  <ul class="list">${rows.map(([a, b]) => `<li><span>${a}</span><span>${esc(b)}</span></li>`).join("")}</ul><h3>Sleutelspelers</h3><ol class="ppl sq">${squad.map(p => `<li class="${p[4] ? "me" : ""}"><span>${esc(p[0])}<small>${POS[S.sport][p[1]]}, ${p[2]} jaar</small></span><span class="num">${p[3]}</span></li>`).join("")}</ol>${SOURCE}`;
+}
+function showComp(keep) { const y = sheet.scrollTop; sheet.innerHTML = `<div style="${colours(colour())}">${comp()}</div>`; if (!sheet.open) sheet.showModal(); sheet.scrollTop = keep ? y : 0; }
 function table() {
   const F = S.sport === "f", gk = S.pos === "gk";
   return `<table><thead><tr><th>Seizoen</th>${(F ? ["Duels", gk ? "Nul" : "Goals", "Ass."] : ["Ptn", "Reb", "Ass."]).map(x => `<th>${x}</th>`).join("")}</tr></thead><tbody>${S.seasons.map(r => `<tr><td>${seasonName(r.y)}<small>${esc(r.club)}${r.loan ? " (huur)" : ""}</small></td>${(F ? [r.apps, gk ? r.clean : r.goals, r.assists] : [nf(r.ppg, 1), nf(r.rpg, 1), nf(r.apg, 1)]).map(x => `<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
@@ -129,7 +192,7 @@ function menu() {
 }
 function finish() { // één keer in de eregalerij
   if (!S.done || S.saved) return; S.saved = true; const t = totals(S);
-  hall.push({ name: S.name, pos: POS[S.sport][S.pos], score: S.card.score, line: S.sport === "f" ? (S.pos === "gk" ? `${t.clean} keer de nul` : `${t.goals} goals`) + `, ${t.trophies} trofeeën` : `${nf(t.pts)} punten, ${t.count("league")} titels` });
+  hall.push({ name: S.name, pos: POS[S.sport][S.pos], score: S.card.score, line: S.sport === "f" ? (S.pos === "gk" ? `${t.clean} keer de nul` : `${t.goals} goals`) + `, ${t.trophies} trofeeën${S.own ? ", eigen startpunt" : ""}` : `${nf(t.pts)} punten, ${t.count("league")} titels${S.own ? ", eigen startpunt" : ""}` });
   hall.sort((a, b) => b.score - a.score); hall = hall.slice(0, 20); store.set("eregalerij", hall); tab = "score"; all = false;
 }
 function render(top = true) {
@@ -150,16 +213,26 @@ const act = {
   new(v) { if (form.sport !== v || view !== "setup") { form.sport = v; form.pos = v === "f" ? "st" : "pg"; if (!(v === "f" ? NATIONS : HOOP_NATIONS).some(n => n.id === form.nat)) form.nat = "be"; } view = "setup"; render(); },
   pos(v) { form.pos = v; render(false); }, trait(v) { form.trait = v; render(false); },
   begin() { if (S && !S.done && !confirmStop) { confirmStop = true; const b = $("[data-a=begin]"); b.textContent = `Dit wist de carrière van ${S.name}. Toch beginnen?`; return; }
-    confirmStop = false; S = create({ ...form, name: form.name.trim() || "Alex Peeters", num: form.num === "" ? 10 : form.num, seed: (Math.random() * 2 ** 31) | 0 }); save(); view = "play"; render(); },
+    confirmStop = false; S = create({ ...form, pot: form.ownPot ? form.pot : 0, start: form.ownStart ? form.start : 0, name: form.name.trim() || "Alex Peeters", num: form.num === "" ? 10 : form.num, seed: (Math.random() * 2 ** 31) | 0 }); save(); view = "play"; render(); },
+  own(v) { const k = v.slice(0, -1); form[k === "pot" ? "ownPot" : "ownStart"] = v.endsWith("1"); fit(k); render(false); },
+  comp() { const l = S.card && S.card.type === "season" && S.card.rec.lg; cv = { lg: l || S.lg || nationOf(S).home, tab: "stand", club: null }; showComp(); },
+  ctab(v) { cv.tab = v; showComp(); }, cclub(v) { cv.y = sheet.open ? sheet.scrollTop : 0; if (!sheet.open) { cv = { lg: lgOf(v), tab: "stand", club: v, direct: true }; } else cv.club = v; showComp(); },
+  cinfo(v) { cv = { lg: lgOf(v), tab: "stand", club: v, direct: true }; showComp(); }, cback() { if (cv.direct) return sheet.close(); const y = cv.y || 0; cv.club = null; showComp(); sheet.scrollTop = y; },
   pick(v) { choose(S, +v); finish(); save(); render(); }, next() { next(S); finish(); save(); render(); },
   menu, close() { sheet.close(); }, tab(v) { tab = v; render(false); }, all() { all = !all; render(false); }, share(v, b) { share(b); },
   stop(v, b) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Zeker? Dit kan niet ongedaan gemaakt worden"; return; } sheet.close(); end(S); finish(); save(); render(); }
 };
+// het startniveau kan nooit boven het potentieel liggen: de andere schuif volgt
+function fit(k) { if (!(form.ownPot && form.ownStart) || form.start <= form.pot) return; if (k === "pot") form.start = form.pot; else form.pot = form.start; }
+sheet.addEventListener("change", e => { if (e.target.id === "cl-lg") { cv.lg = e.target.value; showComp(); $("#cl-lg").focus(); } });
+app.addEventListener("toggle", e => { if (e.target.matches(".adv")) form.adv = e.target.open; }, true);
 document.addEventListener("click", e => { if (e.target === sheet) return sheet.close(); const b = e.target.closest("[data-a]"); if (b) act[b.dataset.a](b.dataset.v, b); });
-app.addEventListener("input", e => { const t = e.target; if (t.id === "num") t.value = t.value.replace(/\D/g, ""); if (t.id in form) { form[t.id] = t.id === "num" && t.value !== "" ? +t.value : t.value; const p = $("#preview"); if (p) p.innerHTML = preview(); } });
+app.addEventListener("input", e => { const t = e.target;
+  if (t.type === "range") { form[t.id] = +t.value; fit(t.id); for (const k of ["pot", "start"]) if ($("#" + k)) { $("#" + k).value = form[k]; $(`#${k}-n`).textContent = form[k]; $(`#${k}-t`).textContent = levelText(form[k]); } return; }
+  if (t.id === "num") t.value = t.value.replace(/\D/g, ""); if (t.id in form) { form[t.id] = t.id === "num" && t.value !== "" ? +t.value : t.value; const p = $("#preview"); if (p) p.innerHTML = preview(); } });
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ S, form, view }));
-const boot = d => { if (d && d.form) { S = d.S || S; form = d.form; view = d.view; } render(); };
+const boot = d => { if (d && d.form) { S = d.S || S; form = d.form; view = d.view; } if (S && !S.done && !S.pl) { worldStart(S); save(); } render(); }; // oude carrières krijgen de competitie erbij
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch { /* geen offline versie op deze plek */ } }
 })();

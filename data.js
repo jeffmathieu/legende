@@ -18,7 +18,10 @@ Everton|80|003399|ffffff|p
 Fulham|79|ffffff|16181b|p
 Brentford|79|e30613|ffffff|s
 Sunderland|78|eb172b|ffffff|s
-Leeds United|77|ffffff|1d428a|p` },
+Leeds United|77|ffffff|1d428a|p
+Coventry City|76|6cb4ee|ffffff|p
+Hull City|75|f5a12d|16181b|s
+Ipswich Town|75|1a4fa3|ffffff|m` },
   ESP: { n: "La Liga", land: "Spanje", size: 20, cl: 5, el: 2, ec: 1, pay: 1.1, top: 27, cup: "Copa del Rey", low: 74, clubs: `
 FC Barcelona|91|004d98|a50044|s
 Real Madrid|90|ffffff|b8963e|p
@@ -33,7 +36,13 @@ Celta de Vigo|78|8ac3ee|e5254e|p
 Osasuna|76|d91a21|0a346f|p
 Rayo Vallecano|76|ffffff|e53027|x
 Espanyol|76|007fc8|ffffff|s
-Getafe|75|005999|ffffff|p` },
+Getafe|75|005999|ffffff|p
+Alavés|75|0761af|ffffff|s
+Racing Santander|74|ffffff|1a8a4a|p
+Deportivo|74|2a6ec6|ffffff|s
+Levante|73|1b4fa0|a8123a|s
+Elche|73|ffffff|0f7a3d|b
+Málaga|72|6fb7e9|ffffff|s` },
   ITA: { n: "Serie A", land: "Italië", size: 20, cl: 4, el: 2, ec: 1, pay: .9, top: 24, cup: "Coppa Italia", low: 73, clubs: `
 Inter|88|0068a8|16181b|s
 Napoli|86|12a0d7|ffffff|p
@@ -48,7 +57,13 @@ Fiorentina|79|592c82|ffffff|p
 Torino|76|8a1e03|ffffff|p
 Udinese|76|ffffff|16181b|s
 Genoa|75|ad1919|002039|v
-Cagliari|74|b01028|002350|v` },
+Cagliari|74|b01028|002350|v
+Sassuolo|75|0fa653|16181b|s
+Parma|74|ffffff|16181b|x
+Lecce|73|ffe000|d01c2e|s
+Monza|72|d8121a|ffffff|p
+Venezia|72|16181b|f08030|p
+Frosinone|72|ffd900|1c4fa0|p` },
   GER: { n: "Bundesliga", land: "Duitsland", size: 18, cl: 4, el: 2, ec: 1, pay: .95, top: 28, cup: "DFB-Pokal", low: 73, clubs: `
 Bayern München|92|dc052d|ffffff|p
 Borussia Dortmund|85|fde100|16181b|m
@@ -63,7 +78,11 @@ Mainz 05|76|c3141e|ffffff|p
 Werder Bremen|76|1d9053|ffffff|p
 FC Köln|75|ffffff|ed1c24|p
 Union Berlin|75|eb1923|ffffff|p
-Schalke 04|74|004d9d|ffffff|p` },
+Schalke 04|74|004d9d|ffffff|p
+Hamburger SV|75|ffffff|1a4fa3|p
+Augsburg|75|ffffff|ba3733|p
+Elversberg|72|ffffff|16181b|p
+Paderborn|71|1553a0|16181b|h` },
   FRA: { n: "Ligue 1", land: "Frankrijk", size: 18, cl: 4, el: 1, ec: 1, pay: .7, top: 24, cup: "Coupe de France", low: 71, clubs: `
 Paris Saint-Germain|92|004170|da291c|b
 Olympique Marseille|82|ffffff|2faee0|p
@@ -75,7 +94,14 @@ Strasbourg|79|009fe3|ffffff|p
 Stade Rennais|78|e13327|16181b|v
 Nice|77|e2001a|16181b|s
 Toulouse|76|6e4b9e|ffffff|p
-Brest|75|ed1c24|ffffff|p` },
+Brest|75|ed1c24|ffffff|p
+Paris FC|77|1b2a5c|7fb2e5|p
+Lorient|75|f47b20|16181b|p
+Auxerre|73|ffffff|2060b0|p
+Angers|72|16181b|ffffff|s
+Le Havre|71|6db3e8|12284c|p
+Troyes|70|1b57b0|ffffff|p
+Le Mans|69|d62b11|ffd500|s` },
   BEL: { n: "Jupiler Pro League", land: "België", size: 18, cl: 2, el: 1, ec: 2, pay: .38, top: 21, cup: "Beker van België", low: 62, clubs: `
 Club Brugge|78|0a7bc1|16181b|s
 Union Saint-Gilloise|77|ffd500|1b4f9c|p
@@ -91,7 +117,10 @@ OH Leuven|66|ffffff|1a7a3d|p
 Westerlo|66|ffde00|12458c|p
 Cercle Brugge|65|0b8a42|16181b|s
 KV Kortrijk|63|d8121a|ffffff|p
-KSK Beveren|63|ffe100|1553a0|p` },
+KSK Beveren|63|ffe100|1553a0|p
+Zulte Waregem|64|7a1020|3a9a4a|p
+La Louvière|62|12804a|ffffff|p
+Lommel SK|62|1f8a3c|ffffff|p` },
   NED: { n: "Eredivisie", land: "Nederland", size: 18, cl: 3, el: 1, ec: 2, pay: .42, top: 24, cup: "KNVB-beker", low: 63, clubs: `
 PSV|80|ed1c24|ffffff|s
 Feyenoord|78|e2001a|ffffff|v
@@ -104,31 +133,101 @@ sc Heerenveen|69|0067b1|ffffff|s
 FC Groningen|69|00954c|ffffff|b
 Sparta Rotterdam|67|ffffff|e2001a|s
 Go Ahead Eagles|67|e30613|ffd500|p
-PEC Zwolle|65|0057a8|ffffff|p` },
+PEC Zwolle|65|0057a8|ffffff|p
+Fortuna Sittard|65|ffe100|138a45|p
+Excelsior|63|e30613|16181b|v
+Telstar|63|ffffff|d2122e|p
+SC Cambuur|62|ffe100|1553a0|p
+Willem II|62|ffffff|1b3f94|s
+ADO Den Haag|61|1a7a45|ffd500|s` },
   POR: { n: "Primeira Liga", land: "Portugal", size: 18, cl: 2, el: 2, ec: 1, pay: .45, top: 25, cup: "Taça de Portugal", low: 65, clubs: `
 Sporting CP|83|008057|ffffff|h
 FC Porto|82|00428c|ffffff|s
 Benfica|82|e83030|ffffff|p
 SC Braga|77|dc0000|ffffff|m
 Vitória Guimarães|72|ffffff|16181b|p
-Famalicão|70|ffffff|1c4b9c|p` },
+Famalicão|70|ffffff|1c4b9c|p
+Santa Clara|69|d8121a|ffffff|p
+Gil Vicente|69|d8121a|1b3f94|p
+Moreirense|68|1a8a4a|ffffff|s
+Estoril|67|ffe000|1b4fa0|p
+Rio Ave|67|1a8a4a|ffffff|s
+Arouca|67|ffe000|1b3f94|p
+Casa Pia|66|16181b|ffffff|p
+Estrela da Amadora|65|d8121a|1a8a4a|s
+Alverca|65|d8121a|1b3f94|p
+Nacional|64|ffffff|16181b|s
+Marítimo|64|1a8a4a|d8121a|s
+Académico de Viseu|63|16181b|ffffff|p` },
   TUR: { n: "Süper Lig", land: "Turkije", size: 18, cl: 2, el: 1, ec: 1, pay: .9, top: 24, cup: "Turkse beker", low: 66, clubs: `
 Galatasaray|83|a90432|fdb912|v
 Fenerbahçe|81|163962|ffed00|s
 Beşiktaş|77|ffffff|16181b|s
-Trabzonspor|76|7a1f3d|5fb3e0|s` },
+Trabzonspor|76|7a1f3d|5fb3e0|s
+Başakşehir|74|f26522|14284b|p
+Samsunspor|72|d8121a|ffffff|p
+Göztepe|71|ffe000|d8121a|s
+Alanyaspor|69|f28c28|1a8a4a|p
+Konyaspor|69|1a8a4a|ffffff|p
+Rizespor|69|1a8a4a|1b4fa0|s
+Kasımpaşa|68|1b3f94|ffffff|p
+Kocaelispor|68|1a8a4a|16181b|s
+Gaziantep|67|d8121a|16181b|s
+Eyüpspor|66|7a4fa0|ffe000|p
+Gençlerbirliği|66|d8121a|16181b|v
+Amedspor|66|d8121a|1a8a4a|s
+Çorum FK|64|d8121a|16181b|p
+Erzurumspor|64|2a6ec6|ffffff|s` },
   KSA: { n: "Saudi Pro League", land: "Saoedi-Arabië", size: 18, cl: 0, el: 0, ec: 0, cont: "Aziatische Champions League", contStr: 76, pay: 4.5, top: 27, cup: "King's Cup", low: 64, clubs: `
 Al-Hilal|82|1b4fa0|ffffff|p
 Al-Nassr|80|fdd017|1b3f8b|p
 Al-Ahli|80|0a7a43|ffffff|p
-Al-Ittihad|78|16181b|ffd200|s` },
+Al-Ittihad|78|16181b|ffd200|s
+Al-Qadsiah|78|d8121a|ffd200|p
+Neom SC|73|259eee|ffffff|p
+Al-Ettifaq|72|1a8a4a|d8121a|p
+Al-Shabab|72|ffffff|16181b|s
+Al-Diriyah|71|5a2d81|ffffff|p
+Al-Taawoun|69|ffd200|1b3f94|p
+Al-Khaleej|67|ffd200|1a8a4a|p
+Al-Fateh|66|1b8ac4|1a8a4a|p
+Al-Fayha|66|f28c28|1b3f94|p
+Al-Kholood|66|1a8a4a|d8121a|p
+Al-Riyadh|64|d8121a|16181b|s
+Al-Hazem|63|ffd200|b01028|p
+Al-Faisaly|63|70111c|ffffff|p
+Abha|62|8ec5ea|0d47a1|p` },
   USA: { n: "Major League Soccer", land: "de VS", size: 30, cl: 0, el: 0, ec: 0, cont: "CONCACAF Champions Cup", contStr: 73, pay: .9, top: 25, cup: "US Open Cup", low: 66, clubs: `
 Inter Miami|77|f7b5cd|16181b|p
 Los Angeles FC|74|16181b|c39e6d|p
 LA Galaxy|71|ffffff|00245d|x
 Seattle Sounders|73|5d9741|005595|p
 New York City FC|71|6cace4|041e42|p
-Atlanta United|70|80000a|16181b|s` },
+Atlanta United|70|80000a|16181b|s
+Vancouver Whitecaps|73|ffffff|12284c|p
+Nashville SC|73|ece83a|1f1646|p
+FC Cincinnati|73|003087|fe5000|p
+Columbus Crew|72|fedd00|16181b|p
+Philadelphia Union|72|051f31|e0d0a6|b
+Chicago Fire|72|c8102e|7ccdef|p
+San Diego FC|72|f0eee8|f89e1a|p
+Orlando City|71|60269e|f0d283|p
+Charlotte FC|71|0085ca|ffffff|p
+Minnesota United|71|585958|9bcde4|p
+Portland Timbers|70|2c5234|c99700|p
+Red Bull New York|70|ffffff|ba0c2f|p
+Austin FC|69|00b140|16181b|s
+FC Dallas|69|c6093b|001f5b|h
+Houston Dynamo|69|ff6b00|101820|p
+Real Salt Lake|69|a32035|daa900|p
+San Jose Earthquakes|69|003da6|16181b|p
+New England Revolution|69|022166|ce0e2d|p
+Colorado Rapids|68|8a2432|8ab7e9|p
+St. Louis City|68|ec1458|001544|p
+Toronto FC|68|aa182c|ffffff|p
+CF Montréal|67|003da6|16181b|s
+Sporting Kansas City|67|a7c6ed|0a2240|p
+D.C. United|67|16181b|d61018|p` },
   BRA: { n: "Brasileirão", land: "Brazilië", size: 20, cl: 0, el: 0, ec: 0, cont: "Copa Libertadores", contStr: 77, pay: .4, top: 20, cup: "Copa do Brasil", low: 70, clubs: `
 Flamengo|81|c4161c|16181b|h
 Palmeiras|81|006437|ffffff|p
@@ -137,14 +236,50 @@ Fluminense|76|8a1538|006f42|s
 São Paulo|76|ffffff|e2001a|h
 Corinthians|76|ffffff|16181b|p
 Santos|74|ffffff|16181b|p
-Grêmio|74|0d80bf|16181b|s` },
+Grêmio|74|0d80bf|16181b|s
+Cruzeiro|78|1553b0|ffffff|p
+Bahia|76|ffffff|1553b0|p
+Atlético Mineiro|76|16181b|ffffff|s
+Internacional|74|d8121a|ffffff|p
+Vasco da Gama|74|16181b|ffffff|x
+Red Bull Bragantino|74|ffffff|d8121a|p
+Athletico Paranaense|73|d8121a|16181b|s
+Mirassol|72|ffe000|1a8a4a|p
+Vitória|71|d8121a|16181b|h
+Coritiba|70|ffffff|12804a|h
+Remo|68|14284b|ffffff|p
+Chapecoense|67|12804a|ffffff|p` },
   ARG: { n: "Argentijnse Liga Profesional", land: "Argentinië", size: 30, cl: 0, el: 0, ec: 0, cont: "Copa Libertadores", contStr: 77, pay: .28, top: 19, cup: "Copa Argentina", low: 66, clubs: `
 River Plate|78|ffffff|e2001a|x
 Boca Juniors|76|103f79|f3b229|p
 Racing Club|75|75c5f0|ffffff|s
 Rosario Central|73|1c3f94|ffd500|s
 Estudiantes|72|e2001a|ffffff|s
-Independiente|71|d8121a|ffffff|p` }
+Independiente|71|d8121a|ffffff|p
+Vélez Sarsfield|73|ffffff|1b4fa0|p
+Lanús|72|8a1538|ffffff|p
+Argentinos Juniors|71|d8121a|ffffff|x
+Talleres|71|14284b|ffffff|s
+San Lorenzo|70|1b3f94|d8121a|s
+Belgrano|69|6fb7e9|ffffff|p
+Defensa y Justicia|69|ffe000|1a8a4a|p
+Huracán|69|ffffff|d8121a|p
+Independiente Rivadavia|69|1b3f94|ffffff|p
+Instituto|68|d8121a|ffffff|s
+Newell's Old Boys|68|d8121a|16181b|v
+Platense|68|ffffff|6a3a20|h
+Tigre|68|1b3f94|d8121a|h
+Gimnasia La Plata|68|ffffff|14284b|h
+Unión|68|d8121a|ffffff|s
+Banfield|67|1a8a4a|ffffff|s
+Barracas Central|67|d8121a|ffffff|s
+Atlético Tucumán|67|75c5f0|ffffff|s
+Central Córdoba|66|16181b|ffffff|s
+Sarmiento|65|1a8a4a|ffffff|p
+Deportivo Riestra|65|16181b|ffffff|p
+Gimnasia Mendoza|65|16181b|ffffff|s
+Aldosivi|64|ffe000|1a8a4a|s
+Estudiantes Río Cuarto|64|8ec5ea|ffffff|s` }
 };
 
 // Continentaal toernooi: c = eerste jaar, elke 4 jaar

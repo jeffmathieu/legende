@@ -1,6 +1,6 @@
 /* De simulatie. Alles zit in één toestand S (gewone JSON), zodat een carrière altijd bewaard kan worden.
    next(S) zet de volgende kaart in S.card, choose(S, i) verwerkt een keuze. Het scherm toont alleen S.card. */
-if (typeof require !== "undefined" && typeof window === "undefined") Object.assign(globalThis, require("./data.js"), require("./events.js"));
+if (typeof require !== "undefined" && typeof window === "undefined") Object.assign(globalThis, require("./data.js"), require("./events.js"), require("./world.js"));
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const logi = x => 1 / (1 + Math.exp(-x));
@@ -10,7 +10,7 @@ const rnd = () => { // vast zaad in de toestand: herladen verandert het lot niet
   t = Math.imul(t ^ t >>> 15, 1 | t); t ^= t + Math.imul(t ^ t >>> 7, 61 | t);
   return ((t ^ t >>> 14) >>> 0) / 4294967296;
 };
-const norm = (m = 0, s = 1) => m + s * Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(6.28318 * rnd());
+const norm = (m = 0, s = 1) => m + s * Math.sqrt(-2 * Math.log(Math.max(1e-9, rnd()))) * Math.cos(6.28318 * rnd());
 const pick = a => a[Math.floor(rnd() * a.length)];
 const chance = p => rnd() < p;
 const ONCE = ["baby", "captain", "statue", "agent", "legendcall", "kid", "analyst", "owner", "saudi", "record", "docu", "home", "big3", "painkiller", "loadm", "superteam"];
@@ -22,7 +22,10 @@ const seasonName = y => `${y}-${String((y + 1) % 100).padStart(2, "0")}`;
 const nationOf = S => (isF(S) ? NATIONS : HOOP_NATIONS).find(n => n.id === S.nat);
 const fill = (S, t) => t.replace(/\{(\w+)\}/g, (_, k) => k === "club" ? S.club : k === "loan" ? (S.now && S.now.loanTo) : k === "opp" ? S.now.opp : S.names[k] || "");
 
-function create({ sport, name, num, nat, pos, trait, seed }) {
+if (typeof window === "undefined") globalThis.clamp = clamp;
+
+// pot en start zijn optioneel: zonder die twee beslist het toeval
+function create({ sport, name, num, nat, pos, trait, seed, pot, start }) {
   const S = { v: 1, sport, name, num, nat, pos, trait, seed: seed | 0, year: 2026, age: sport === "f" ? 17 : 18,
     abil: 0, pot: 0, coach: 55, room: 50, fans: 45, body: 88, fame: 5, money: 0, wage: 0, contract: 3,
     club: null, clubYears: 0, loan: null, lg: null, share: .3, rate: 70, lastWin: 41, caps: 0, nt: { apps: 0, goals: 0, assists: 0 },
@@ -31,6 +34,9 @@ function create({ sport, name, num, nat, pos, trait, seed }) {
   for (let i = 0; i < 8; i++) rnd();
   if (isF(S)) { S.abil = norm(61, 2); S.pot = clamp(74 + 17 * Math.pow(rnd(), 1.5) + norm(0, 1.5), 72, 95); }
   else { S.pot = clamp(73 + 20 * Math.pow(rnd(), 1.5) + norm(0, 1.5), 72, 96); S.abil = norm(65, 2) + (S.pot - 80) * .25; }
+  if (pot) { S.pot = pot; S.abil = Math.min(S.abil, pot - 2); }
+  if (start) { S.abil = start; S.pot = Math.max(S.pot, pot ? start : start + 3); }
+  S.own = !!(pot || start);
   if (trait === "werker") { S.body = 95; }
   if (trait === "flair") S.fans = 55;
   if (trait === "leider") S.room = 62;
@@ -38,10 +44,16 @@ function create({ sport, name, num, nat, pos, trait, seed }) {
   for (const n in T) S.world[n] = { s: T[n].s, base: T[n].s, rank: 0 };
   if (isF(S)) for (const lg in LEAGUES) Object.values(CLUBS).filter(c => c.lg === lg).sort((a, b) => b.s - a.s).forEach((c, i) => S.world[c.n].rank = i + 1);
   for (const k in NAMES) S.names[k] = pick(NAMES[k]);
+  worldStart(S);
   S.card = isF(S) ? academyCard(S) : routeCard(S);
   return S;
 }
 function academyCard(S) {
+  if (S.abil >= 67) { // wie zelf een hoog startniveau koos, krijgt clubs op dat niveau
+    const got = []; for (const [i, d] of [9, 4, -2].entries()) { const near = Object.values(CLUBS).filter(c => LEAGUES[c.lg].cl && !got.includes(c.n)).map(c => [c.n, Math.abs(c.s - S.abil - d) - (c.lg === nationOf(S).home ? 2 : 0) + rnd() * 2]).sort((a, b) => a[1] - b[1]); got[i] = near[0][0]; }
+    return { type: "start", kind: "Eerste contract", title: "Heel Europa kijkt mee", text: `Je bent zeventien en je speelt al als een prof. ${S.names.agent} heeft de telefoon op stil gezet en drie voorstellen overgehouden.`,
+      o: got.map((n, i) => ({ club: n, l: n, sub: `${LEAGUES[CLUBS[n].lg].n}. ${["De lat ligt hoog, je begint achteraan in de rij.", "Je krijgt kansen, maar moet ze pakken.", "Je speelt meteen."][i]}` })) };
+  }
   const home = Object.values(CLUBS).filter(c => c.lg === nationOf(S).home).sort((a, b) => b.s - a.s);
   const third = Math.ceil(home.length / 3), top = pick(home.slice(0, Math.min(3, third + 1))), mid = pick(home.slice(third + 1, third * 2 + 1)), low = pick(home.slice(third * 2 + 1).length ? home.slice(third * 2 + 1) : home.slice(-1));
   const names = [...new Set([top, mid, low].map(c => c.n))];
@@ -168,7 +180,7 @@ function run(S) {
   n.play = S.share * (1 - n.out);
   isF(S) ? runF(S) : runB(S);
 }
-const RATE = { st: [1, .22], wg: [.66, .42], mf: [.3, .42], df: [.09, .1], gk: [0, .008] };
+const RATE = (typeof window === "undefined" ? globalThis : {}).RATE = { st: [1, .22], wg: [.66, .42], mf: [.3, .42], df: [.09, .1], gk: [0, .008] };
 function runF(S) {
   const n = S.now, L = LEAGUES[S.lg], W = S.world;
   const base = W[S.club].s;
@@ -177,8 +189,11 @@ function runF(S) {
   for (const lg in LEAGUES) {
     const l = LEAGUES[lg], list = Object.values(CLUBS).filter(c => c.lg === lg).map(c => [c.n, (c.n === S.club ? S.rate : W[c.n].s) + norm(0, 2.6)]);
     for (let i = list.length; i < l.size; i++) list.push([null, l.low - 2 + norm(0, 3)]);
-    list.sort((a, b) => b[1] - a[1]); list.forEach(([c], i) => { if (c) W[c].rank = i + 1; });
-    if (lg === S.lg) { const me = list.findIndex(x => x[0] === S.club); n.rank = Math.min(me + 1, l.size - 2); W[S.club].rank = n.rank;
+    list.sort((a, b) => b[1] - a[1]);
+    if (lg === S.lg) { const i = list.findIndex(x => x[0] === S.club), safe = l.size - 3; if (i > safe) { const [x] = list.splice(i, 1); x[1] = list[safe][1]; list.splice(safe, 0, x); } } // jouw ploeg degradeert nooit
+    (n.tables ??= {})[lg] = standings(S, l, list);
+    list.forEach(([c], i) => { if (c) W[c].rank = i + 1; });
+    if (lg === S.lg) { const me = list.findIndex(x => x[0] === S.club); n.rank = me + 1;
       n.margin = me === 0 ? list[0][1] - list[1][1] : list[0][1] - list[me][1]; n.second = me === 0 ? list[1][0] : list[0][0]; n.secondB = list[1][0]; }
   }
   // beker
@@ -228,6 +243,7 @@ const STEPS = {
       n.opp = n.second || "de achtervolger"; return decider(S, `Titelwedstrijd ${L.n}`, "title", .5 + (S.rate - (S.world[n.second] ? S.world[n.second].s : L.low)) / 60);
     }
     const o = n.second && S.world[n.second]; n.rank = S.world[S.club].rank = win ? 1 : 2; if (o) o.rank = win ? 2 : 1;
+    if (n.tables) { const t = n.tables[S.lg]; t[win ? 0 : 1][0] = S.club; t[win ? 1 : 0][0] = n.second; }
     if (win) trophy(S, L.n, "league" + (L.pay >= .7 && L.cl >= 4 ? "" : "2"));
   },
   cup(S, win) {
@@ -245,6 +261,7 @@ const STEPS = {
     if (win === undefined) {
       if (!n.euro || n.er < 4) return;
       n.opp = n.euro === "cont" ? oppName(S, S.lg === "KSA" ? "KSA" : S.lg === "USA" ? "USA" : S.lg === "BRA" ? "ARG" : "BRA", n.euroStr) : oppName(S, null, n.euroStr);
+      n.euroOpp = n.opp;
       const p = logi((S.rate - S.world[n.opp].s) / 6);
       if (n.out > .8 || S.share < .3) { if (chance(p)) { trophy(S, n.euroName, k); n.euroText = "gewonnen"; } return; }
       return decider(S, `Finale ${n.euroName}`, "euro", p);
@@ -259,7 +276,7 @@ const STEPS = {
       n.poText = PO[n.round].replace(/^E/, "e");
       const me = TEAMS[S.club].conf, pool = Object.keys(TEAMS).filter(t => t !== S.club && (n.round < 3 ? TEAMS[t].conf === me : TEAMS[t].conf !== me)).sort((a, b) => S.world[b].w - S.world[a].w);
       const o = pick([pool.slice(3, 8), pool.slice(1, 5), pool.slice(0, 3), pool.slice(0, 3)][n.round]);
-      n.opp = TEAMS[o].nick; const p = logi((S.rate - S.world[o].s - 1.6) / 3.8);
+      n.opp = TEAMS[o].nick; n.oppN = o; const p = logi((S.rate - S.world[o].s - 1.6) / 3.8);
       if (n.out < .7 && S.share > .35 && (n.round === 3 ? chance(clamp(p * 1.4, .3, .9)) : !n.g7 && p > .2 && chance(.3))) {
         if (n.round < 3) n.g7 = true;
         return decider(S, n.round === 3 ? "NBA Finals, wedstrijd 7" : `${PO[n.round]}, wedstrijd 7`, "po", n.round === 3 ? clamp(p, .18, .72) : p);
@@ -290,6 +307,7 @@ const STEPS = {
     const n = S.now;
     n.xg = Math.min(n.xg, 5);
     if (isF(S)) { n.goals += n.xg; n.assists += n.xa; awardsF(S); } else awardsB(S);
+    worldClose(S);
     n.wage = S.wage; S.money += S.wage;
     const rec = { y: S.year, age: S.age, club: S.club, loan: !!S.loan, rank: n.rank, apps: n.apps, abil: Math.round(S.abil), tr: n.trophies, aw: n.awards };
     if (isF(S)) Object.assign(rec, { goals: n.goals, assists: n.assists, clean: n.clean || 0, lg: S.lg }); else Object.assign(rec, { pts: n.pts, reb: n.reb, ast: n.ast, ppg: +n.ppg.toFixed(1), rpg: +n.rpg.toFixed(1), apg: +n.apg.toFixed(1), wins: n.wins, po: n.poText });
@@ -310,6 +328,7 @@ const STEPS = {
     S.grow = S.abil - before; S.age++; S.year++; S.contract--; S.clubYears++;
     const T = F ? CLUBS : TEAMS;
     for (const c in T) { const w = S.world[c]; w.s = clamp(w.s + norm(0, F ? 1.1 : 2.8) + (F ? (w.base - w.s) * .12 : (79.5 - w.s) * .14), F ? 60 : 65, F ? 94 : 92); }
+    worldSummer(S, S.year);
     if (S.loan) { const home = S.loan, k = S.keep; S.loan = null; S.club = home; S.lg = CLUBS[home].lg; S.coach = clamp(k.coach + Math.round(played * 20) - 4, 0, 100); S.room = k.room; S.fans = k.fans; S.clubYears = k.years + 1; S.back = true; }
     S.share = share(S);
   },
@@ -453,7 +472,7 @@ function chooseStart(S, i) {
     const win = i === 0 ? chance(.45) : true; S.stock += i === 0 ? (win ? 2.2 : -.9) : i === 1 ? .6 : .5;
     const value = (S.pot - 82) * .4 + (S.abil - 66) * .3 + S.stock, no = clamp(Math.round(16 * Math.exp(-value * .42)), 1, 45);
     const order = Object.keys(TEAMS).sort((a, b) => S.world[a].s - S.world[b].s + norm(0, 3)), team = order[(no - 1) % 30]; S.drafted = no;
-    S.world[team].w = 30; join(S, team); S.age = 19; S.year = 2027; S.abil += 1.5;
+    S.world[team].w = 30; join(S, team); S.age = 19; S.year = 2027; worldSummer(S, 2027); S.abil += 1.5;
     S.wage = no <= 30 ? Math.max(2.4, 13.5 * Math.exp(-(no - 1) * .075)) : 1.4; S.contract = no <= 30 ? 4 : 2;
     S.card = { type: "draft", kind: "NBA-draft 2027", title: `Met pick ${no} kiezen de ${TEAMS[team].nick}…`, club: team, text: `${i === 0 ? (win ? "Je schot in de laatste seconde werd miljoenen keer bekeken. " : "Je laatste schot was mis, maar je durfde het te nemen. ") : i === 1 ? "Je assist besliste de match. " : "Je hield hun ster van het scorebord. "}${no <= 5 ? `Een hele stad kijkt naar jou.` : no <= 14 ? "Een loterijkeuze, met ruimte om te groeien." : no <= 30 ? "Eerste ronde. Je moet je plek nog verdienen." : "Tweede ronde. Niemand rekent op je. Mooi."}`, pick: no };
     S.moments.push({ y: 2026, c: team, t: `Draft: pick ${no}`, x: `De ${team} kiezen je in de NBA-draft van 2027.`, w: 50 });
@@ -517,4 +536,4 @@ function choose(S, i) {
   if (!S.card) next(S);
   return S;
 }
-if (typeof module !== "undefined") module.exports = { create, next, choose, totals, legacy, ranking, verdict, end, seasonName, nationOf, clubOf };
+if (typeof module !== "undefined") module.exports = { worldStart, create, next, choose, totals, legacy, ranking, verdict, end, seasonName, nationOf, clubOf };
