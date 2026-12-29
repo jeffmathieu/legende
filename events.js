@@ -357,4 +357,4 @@ const FINALS = {
       { l: "Even op de bank", d: lead, w: "De bank houdt stand. Jij komt terug voor de laatste twee minuten.", v: "Als je terugkomt, is het tien punten verschil." },
       { l: "Agressief blijven", d: show, w: "Eén block, één dunk, één titel.", v: "Fluitsignaal. Zesde fout. Je kijkt toe met een handdoek over je hoofd." }] }]
 };
-if (typeof module !== "undefined") module.exports = { EVENTS, FINALS };
+if (typeof module !== "undefined") module.exports = { EVENTS, FINALS, young, old, star, key, fringe };

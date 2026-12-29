@@ -131,3 +131,4 @@ dialog .tabs { margin: 14px 0 16px; gap: 6px; } dialog .tabs button { padding: 0
 .adv { border-top: 1px solid var(--line); padding-top: 14px; } .adv summary { font-weight: 600; min-height: 44px; cursor: pointer; } .adv small { display: block; font-weight: 400; font-size: 15px; color: var(--soft); }
 .adv fieldset { margin: 14px 0 20px; } .slide { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 0 12px; align-items: center; margin-top: 12px; } .slide .num { font-size: 40px; grid-row: span 2; }
 input[type=range] { width: 100%; height: 44px; accent-color: var(--ink); margin: 0; }
+.heavy { display: inline-block; margin-left: 10px; padding: 2px 10px; border-radius: 99px; background: var(--ink); color: var(--bg); font-size: 13px; }

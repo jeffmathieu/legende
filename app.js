@@ -74,15 +74,15 @@ function band() {
   <div class="who"><div><h1>${esc(S.name)}</h1><p>${esc(n || nationOf(S).n)}${S.loan ? " (uitgeleend)" : ""}</p><p>${POS[S.sport][S.pos]}</p></div>${shirt(S.sport, c, S.name, S.num)}</div></div>
   ${S.club ? `<div class="meters">${[["Niveau", S.abil, 45], ["Coach", S.coach], ["Groep", S.room], ["Fans", S.fans], ["Fysiek", S.body]].map(([l, v, b]) => `<div class="${!b && v < 30 ? "low" : ""}" style="--v:${b ? Math.max(4, (v - b) / (99 - b) * 100) : v}%"><b>${Math.round(v)}</b>${l}<i></i></div>`).join("")}</div>` : ""}`;
 }
-function chip([l, v]) {
-  const up = v > 0, t = l === "Geld" ? `${up ? "+" : "−"} ${cash(Math.abs(v))}` : l === "Niveau" || l === "Groeikansen" || l === "Vorm" || l === "Ploeg" ? `${l} ${up ? "omhoog" : "omlaag"}` : l === "Seizoen gemist" ? `${Math.max(2, Math.round(-v * 42))} weken aan de kant` : `${l} ${up ? "+" : "−"}${Math.abs(v)}`;
+function chip([l, v, own]) {
+  const up = v > 0, t = own ? esc(l) : l === "Geld" ? `${up ? "+" : "−"} ${cash(Math.abs(v))}` : l === "Niveau" || l === "Groeikansen" || l === "Vorm" || l === "Ploeg" ? `${l} ${up ? "omhoog" : "omlaag"}` : l === "Seizoen gemist" ? `${Math.max(2, Math.round(-v * 42))} weken aan de kant` : `${l} ${up ? "+" : "−"}${Math.abs(v)}`;
   return `<li class="${up ? "up" : "down"}">${t}</li>`;
 }
 const optClub = (o, i) => `<div class="${CLUBS[o.club] || TEAMS[o.club] ? "offer" : ""}"><button class="opt club" data-a="pick" data-v="${i}">${shirt(S.sport, club(o.club), "", S.num)}<span>${esc(o.l)}${o.stay ? " (blijven)" : ""}${o.tag ? ` (${esc(o.tag.toLowerCase())})` : ""}<small>${esc(o.sub)}</small>${o.role ? `<small class="wage"><span>${o.role}</span><span>${cash(o.wage)}/jaar</span><span>${o.years} jaar</span></small>` : ""}</span></button>${CLUBS[o.club] || TEAMS[o.club] ? `<button class="info" data-a="cinfo" data-v="${esc(o.club)}" aria-label="Info over ${esc(o.club)}">Info</button>` : ""}</div>`;
 function play() {
   const c = S.card; if (c.type === "end") return ending();
   let h = "", cls = "";
-  const head = `<p class="kind">${esc(c.kind)}</p><h1>${esc(c.title)}</h1>`;
+  const head = `<p class="kind">${esc(c.kind)}${c.type === "event" && c.big ? '<span class="heavy">Grote gevolgen</span>' : ""}</p><h1>${esc(c.title)}</h1>`;
   const plain = c.o && `<div class="opts">${c.o.map((o, i) => o.club ? optClub(o, i) : `<button class="opt" data-a="pick" data-v="${i}">${esc(o.l)}${o.sub ? `<small>${esc(o.sub)}</small>` : ""}</button>`).join("")}</div>`;
   const go = '<div class="foot"><button class="btn" data-a="next">Verder</button></div>';
   if (c.type === "decider") h = `<div class="stage">${head}<p class="text">${esc(c.text)}</p></div>${plain}`;

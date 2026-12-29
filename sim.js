@@ -1,6 +1,6 @@
 /* De simulatie. Alles zit in één toestand S (gewone JSON), zodat een carrière altijd bewaard kan worden.
    next(S) zet de volgende kaart in S.card, choose(S, i) verwerkt een keuze. Het scherm toont alleen S.card. */
-if (typeof require !== "undefined" && typeof window === "undefined") Object.assign(globalThis, require("./data.js"), require("./events.js"), require("./world.js"));
+if (typeof require !== "undefined" && typeof window === "undefined") Object.assign(globalThis, require("./data.js"), require("./events.js"), require("./world.js")), require("./drama.js");
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const logi = x => 1 / (1 + Math.exp(-x));
@@ -20,7 +20,7 @@ const clubOf = (S, n = S.club) => (isF(S) ? CLUBS : TEAMS)[n] || ROUTES[n];
 const strOf = (S, n) => S.world[n].s;
 const seasonName = y => `${y}-${String((y + 1) % 100).padStart(2, "0")}`;
 const nationOf = S => (isF(S) ? NATIONS : HOOP_NATIONS).find(n => n.id === S.nat);
-const fill = (S, t) => t.replace(/\{(\w+)\}/g, (_, k) => k === "club" ? S.club : k === "loan" ? (S.now && S.now.loanTo) : k === "opp" ? S.now.opp : S.names[k] || "");
+const fill = (S, t) => t.replace(/\{(\w+)\}/g, (_, k) => k === "club" ? S.club : k === "loan" ? (S.now && S.now.loanTo) : k === "opp" ? S.now.opp : k === "bid" ? S.now.bid : k === "to" ? S.pend.club : S.names[k] || "");
 
 if (typeof window === "undefined") globalThis.clamp = clamp;
 
@@ -70,6 +70,20 @@ function routeCard(S) {
 const LABEL = { c: "Coach", r: "Groep", f: "Fans", b: "Fysiek" };
 function apply(S, fx) {
   const d = [], n = S.now;
+  if (fx.deal) sign(S, S.pend); // eerst verhuizen, dan pas de gevolgen bij de nieuwe club
+  if (fx.nodeal) { S.contract = Math.max(1, S.contract); d.push(["De transfer gaat niet door", -1, 1]); }
+  if (fx.move) moveNow(S, d);
+  if (fx.raise) { const v = Math.round(S.wage * fx.raise * 100) / 100; S.wage = isF(S) ? v : Math.min(v, 75); d.push([`Loon ${fx.raise > 1 ? "+" : "−"}${Math.round(Math.abs(fx.raise - 1) * 100)}%`, fx.raise > 1 ? 1 : -1, 1]); }
+  if (fx.con) { S.contract = fx.con; d.push([`Contract tot ${S.year + fx.con}`, fx.con > 1 ? 1 : -1, 1]); }
+  if (fx.gone) { S.flags.gone = S.year; d.push(["Je moet weg in de zomer", -1, 1]); }
+  if (fx.leave) { S.flags[isF(S) ? "wantout" : "trade"] = S.year; delete S.flags.loyal; d.push(["Op zoek naar een nieuwe ploeg", -1, 1]); }
+  if (fx.club) { const w = S.world[S.club]; w.s = clamp(w.s + fx.club, 60, 94); w.base = clamp(w.base + fx.club * .7, 60, 94); S.share = share(S); d.push([`${S.club} wordt ${fx.club > 0 ? "sterker" : "zwakker"}`, fx.club, 1]); }
+  if (fx.loss) { const v = S.money * fx.loss; S.money -= v; if (v >= .01) d.push(["Geld", -v]); }
+  if (fx.natban) { S.flags.natban = S.year + fx.natban - 1; d.push([`${fx.natban} jaar geen nationale ploeg`, -1, 1]); }
+  if (fx.unflag) delete S.flags[fx.unflag];
+  if (fx.newagent) S.names.agent = pick(NAMES.agent.filter(x => x !== S.names.agent));
+  if (fx.quit) S.flags.quit = S.year;
+  if (fx.susp) { n.out = clamp(n.out + fx.susp, 0, .95); n.susp = true; d.push([fx.susp > .85 ? "Het hele seizoen aan de kant" : `${Math.max(2, Math.round(fx.susp * 42))} weken niet spelen`, -1, 1]); }
   const meter = (k, prop) => { if (!fx[k]) return; let v = fx[k]; if (k === "r" && S.trait === "leider" && v > 0) v *= 1.25; if (k === "f" && S.trait === "flair" && v > 0) v *= 1.25;
     v = Math.round(v); S[prop] = clamp(S[prop] + v, 0, 100); d.push([LABEL[k], v]); };
   meter("c", "coach"); meter("r", "room"); meter("f", "fans"); meter("b", "body");
@@ -93,9 +107,29 @@ function join(S, n) {
   S.club = n; S.clubYears = 0; S.lg = isF(S) ? CLUBS[n].lg : null;
   S.coach = 58; S.room = S.trait === "leider" ? 58 : 50; S.fans = clamp(45 + S.fame * .2, 0, 75);
   S.names.coach = pick(NAMES.coach.filter(x => x !== S.names.coach)); S.names.mate = pick(NAMES.mate.filter(x => x !== S.names.mate));
-  for (const f of ["mentor", "friend", "cap", "loyal", "newcoach"]) delete S.flags[f];
+  for (const f in S.flags) if (f.startsWith("c_") || ["mentor", "friend", "cap", "loyal", "newcoach", "gone", "wantout", "trade"].includes(f)) delete S.flags[f]; // wat bij een club hoort, blijft daar
   if (S.now) S.now.moved = true;
   S.rate = strOf(S, n); S.share = share(S);
+}
+// meteen van club veranderen, midden in het seizoen of op de laatste transferdag
+function moveNow(S, d) {
+  const n = S.now, from = S.club, F = isF(S), sum = !!S.pend;
+  if (F) { S.wage = Math.max(S.wage, wageF(S, CLUBS[n.bid].lg)); S.contract = S.age > 31 ? 2 : 4; }
+  S.contract = Math.max(1, S.contract); join(S, n.bid); d.push([`Transfer naar ${n.bid}`, 1, 1]);
+  if (sum) { S.justMoved = true; return; }
+  n.club = S.club; if (F) n.euro = euroOf(S); n.notes.push(`Tijdens het seizoen van ${from} naar ${S.club}`);
+}
+function sign(S, o) { S.wage = o.wage; S.contract = Math.max(1, o.years); join(S, o.club); S.justMoved = true; }
+// clubs die in het verhaal passen: up = sterker, rival = directe concurrent, down = kleiner, home = je eigen land
+function bids(S, kind) {
+  const F = isF(S), me = S.world[S.club], s = me.s, T = F ? CLUBS : TEAMS, my = T[S.club];
+  let l = Object.keys(T).filter(n => n !== S.club && !(S.pend && S.pend.club === n)).map(n => [n, S.world[n].s, T[n]]);
+  if (F) l = l.filter(x => S.abil >= x[1] - 7 && LEAGUES[x[2].lg].cl);
+  if (kind === "up") l = l.filter(x => x[1] > s + (F ? 1.5 : 3)).sort((a, b) => b[1] - a[1]).slice(0, F ? 12 : 8);
+  else if (kind === "rival") l = l.filter(x => (F ? x[2].lg === S.lg : x[2].conf === my.conf) && x[1] > s - 5).sort((a, b) => Math.abs(a[1] - s) - Math.abs(b[1] - s)).slice(0, 3);
+  else if (kind === "down") l = l.filter(x => x[1] < s - 2 && x[1] > s - 11);
+  else if (kind === "home") l = S.lg === nationOf(S).home ? [] : Object.values(CLUBS).filter(c => c.lg === nationOf(S).home && S.abil >= S.world[c.n].s - 7).sort((a, b) => S.world[b.n].s - S.world[a.n].s).slice(0, 5).map(c => [c.n]);
+  return l.map(x => x[0]);
 }
 const share = S => {
   const s = S.world[S.club].s;
@@ -108,8 +142,8 @@ const award = (S, n, k) => { S.now.awards.push(n); S.awards.push({ n, k, y: S.ye
 // ---------- seizoen
 const euroOf = S => { const L = LEAGUES[S.lg], r = S.world[S.club].rank; return L.cont ? (r <= 4 ? "cont" : null) : r <= L.cl ? "cl" : r <= L.cl + L.el ? "el" : r <= L.cl + L.el + L.ec ? "ecl" : null; };
 function startSeason(S) {
-  S.now = { club: S.club, perf: 0, team: 0, out: 0, xg: 0, xa: 0, trophies: [], awards: [], notes: [], moved: S.justMoved || false, newCoach: false, euro: null, opp: "" };
-  S.justMoved = false;
+  S.now = { club: S.club, perf: 0, team: 0, out: 0, xg: 0, xa: 0, trophies: [], awards: [], notes: [], ...S.carry, moved: S.justMoved || false, newCoach: false, euro: null, opp: "" };
+  S.justMoved = false; S.carry = null;
   if (S.flags.draftpick && !isF(S)) { S.now.team += S.flags.draftpick; delete S.flags.draftpick; }
   if (!S.now.moved && (S.flags.newcoach || S.coach < 18 || chance(.17))) {
     delete S.flags.newcoach; S.now.newCoach = true; S.names.coach = pick(NAMES.coach.filter(x => x !== S.names.coach)); S.coach = 52;
@@ -123,31 +157,34 @@ function startSeason(S) {
       const low = Object.values(CLUBS).filter(c => c.n !== S.club && LEAGUES[c.lg].cl).sort((a, b) => S.world[a.n].s - S.world[b.n].s).slice(0, 8);
       S.now.loanTo = pick(c.length ? c : low).n;
     }
-    S.queue = ["pre", "mid", "moment", "run", "title", "cup", "euro", "nation", "close", "dev", "summer"];
-  } else S.queue = ["pre", "mid", "moment", "run", "po", "nation", "close", "dev", "summer"];
+    S.queue = ["pre", "mid", "winter", "moment", "run", "title", "cup", "euro", "nation", "close", "dev", "summer"];
+  } else S.queue = ["pre", "mid", "winter", "moment", "run", "po", "nation", "close", "dev", "summer"];
 }
 const shuffled = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }; // de plaats van een knop verklapt niets
 function eventCard(S, w) {
-  const ok = EVENTS.filter(e => e.w === w && (!e.s || e.s === S.sport) && (!e.need || (S.flags[e.need] && S.flags[e.need] < S.year)) && (!e.if || e.if(S))
-    && !(S.used[e.id] && (ONCE.includes(e.id) || S.year - S.used[e.id] < 4)));
+  const ok = EVENTS.filter(e => e.w === w && (!e.s || e.s === S.sport) && (!e.need || (S.flags[e.need] && S.flags[e.need] < S.year + (e.soon ? 1 : 0))) && (!e.if || e.if(S))
+    && !(S.used[e.id] && (e.once || ONCE.includes(e.id) || S.year - S.used[e.id] < (e.big ? 6 : 4)))
+    && !((e.own || e.bid) && S.loan) && !(e.stay && (S.contract <= 0 || S.nostay)) && !(e.bid && (S.now.moved && w !== "sign" || !bids(S, e.bid).length)));
   if (!ok.length || (ok.every(e => S.used[e.id]) && chance(.6))) return; // liever niets dan steeds hetzelfde
   const forced = ok.find(e => e.need || e.id === "newcoach" || (e.id === "loan" && !S.used.loan));
   let e = forced;
-  if (!e) { const w8 = ok.map(e => (S.used[e.id] ? .25 : 1) * (e.if ? 1.5 : 1)); let r = rnd() * w8.reduce((a, b) => a + b, 0); e = ok.find((_, i) => (r -= w8[i]) <= 0) || ok[0]; }
+  if (!e) { const w8 = ok.map(e => (S.used[e.id] ? .25 : 1) * (e.u || 1) * (e.big ? 1.3 : 1) * (e.if ? 1.5 : 1)); let r = rnd() * w8.reduce((a, b) => a + b, 0); e = ok.find((_, i) => (r -= w8[i]) <= 0) || ok[0]; }
   S.used[e.id] = S.year;
   if (e.need) delete S.flags[e.need];
-  S.card = { type: "event", id: e.id, kind: e.k, title: fill(S, e.t), text: fill(S, e.x), o: shuffled(e.o.map((o, i) => ({ l: fill(S, o.l), i }))) };
+  if (e.bid) S.now.bid = pick(bids(S, e.bid));
+  S.card = { type: "event", id: e.id, big: !!e.big, kind: e.k, title: fill(S, e.t), text: fill(S, e.x), o: shuffled(e.o.map((o, i) => ({ l: fill(S, o.l), i }))) };
 }
 function chooseEvent(S, i) {
   const e = EVENTS.find(e => e.id === S.card.id), o = e.o[S.card.o[i].i];
   let p = o.p === undefined ? 1 : typeof o.p === "function" ? o.p(S) : o.p;
   if (o.t && o.t === S.trait) p += .2;
   const good = o.p === undefined || chance(clamp(p, .05, .95)), [text, fx] = good ? o.a : o.b;
-  const kind = S.card.kind, title = S.card.title, t = fill(S, text), club = S.club;
+  const kind = S.card.kind, title = S.card.title, t = fill(S, text), club = S.club, chose = fill(S, o.l);
   const deltas = apply(S, fx);
-  const big = Math.abs(fx.f || 0) + Math.abs(fx.r || 0) + Math.abs(fx.c || 0) + Math.abs((fx.a || 0) * 10) + (fx.out || 0) * 50;
+  if (S.pend) { S.carry = { perf: fx.perf || 0, team: fx.team || 0, out: (fx.out || 0) + (fx.susp || 0) }; S.pend = null; }
+  const big = Math.abs(fx.f || 0) + Math.abs(fx.r || 0) + Math.abs(fx.c || 0) + Math.abs((fx.a || 0) * 10) + ((fx.out || 0) + (fx.susp || 0)) * 50 + (fx.move || fx.gone || fx.nodeal || fx.natban || fx.quit ? 25 : 0) + (fx.loss || 0) * 40 + Math.abs(fx.club || 0) * 5;
   if ((big >= 20 && !S.moments.some(m => m.t === title)) || ["baby", "statue"].includes(e.id)) S.moments.push({ y: S.year, c: club, t: title, x: t, w: big });
-  S.card = { type: "outcome", kind, title, text: t, chose: fill(S, o.l), good: o.p === undefined ? null : good, deltas };
+  S.card = { type: "outcome", kind, title, text: t, chose, good: o.p === undefined ? null : good, deltas };
 }
 function decider(S, stake, step, p, extra) {
   const g = isF(S) ? (S.pos === "gk" ? "gk" : S.pos === "df" ? "df" : "att") : "b", set = FINALS[g];
@@ -235,6 +272,7 @@ function runB(S) {
 const PO = ["Eerste ronde", "Conference semifinals", "Conference finals", "NBA Finals"];
 
 const STEPS = {
+  winter: S => { if (chance(.7) || EVENTS.some(e => e.w === "winter" && e.need && S.flags[e.need])) eventCard(S, "winter"); },
   pre: S => eventCard(S, "pre"), mid: S => eventCard(S, "mid"), moment: S => eventCard(S, "moment"), run,
   title(S, win) {
     const n = S.now, L = LEAGUES[S.lg];
@@ -286,7 +324,7 @@ const STEPS = {
   },
   nation(S, win, extra) {
     const n = S.now, N = nationOf(S), y = S.year + 1, F = isF(S);
-    const level = F ? N.s - 6 : N.s - 7, called = S.abil >= level && n.out < .6;
+    const level = F ? N.s - 6 : N.s - 7, banned = S.flags.natban >= S.year, called = S.abil >= level && n.out < .6 && !banned;
     if (win !== undefined) { if (win) { trophy(S, extra.name, extra.k); n.natText = `${extra.name}: gewonnen`; } else n.natText = `${extra.name}: zilver`; return; }
     if (F && called) { const c = 5 + Math.floor(rnd() * 5), q = .12 * Math.exp((S.abil - 60) / 19); n.caps = c; n.ng = 0; for (let i = 0; i < c; i++) { if (chance(q * RATE[S.pos][0])) n.ng++; if (chance(q * RATE[S.pos][1])) S.nt.assists++; }
       if (!S.caps) { n.notes.push(`Eerste interland voor ${N.n}`); S.moments.push({ y: S.year, c: N.n, t: "Debuut voor je land", x: `Je speelt je eerste interland voor ${N.n}.`, w: 45 }); }
@@ -295,7 +333,7 @@ const STEPS = {
     if (F) { if (y >= 2030 && (y - 2030) % 4 === 0) { name = "WK"; k = "wc"; } else if ((y - N.c) % 4 === 0 && y >= N.c) { name = N.cont; k = "natc"; } }
     else if (y % 4 === 0) { name = "Olympische Spelen"; k = "oly"; } else if (y % 4 === 3) { name = "WK basketbal"; k = "wcb"; }
     if (!name) return;
-    if (!called) { n.natText = S.abil >= level ? `${name} gemist door blessure` : null; return; }
+    if (!called) { n.natText = S.abil >= level ? `${name} ${banned ? "gemist na de breuk met de bond" : n.susp ? "gemist door je schorsing" : "gemist door blessure"}` : null; return; }
     const cont = F && k === "natc", weak = ["Afrika Cup", "Azië Cup", "Gold Cup"].includes(N.cont), me = N.s + (S.abil - 82) * (F ? .15 : .4);
     const opp = F ? (cont ? (weak ? [68, 74, 78, 81] : [74, 81, 85, 88]) : [74, 81, 86, 89]) : [74, 82, 86, 90];
     let r = 0; while (r < 4 && chance(logi((me - opp[r] + 1) / (F ? 5.5 : 4.5)))) r++;
@@ -382,6 +420,7 @@ function headline(S) {
   if (t.includes("NBA-titel")) return "NBA-kampioen";
   if (isF(S) && n.rank === 1) return "Landskampioen";
   if (t.length) return `Winnaar ${t[0]}`;
+  if (n.out > .45 && n.susp) return "Een seizoen aan de zijlijn";
   if (n.out > .45) return "Een seizoen in de lappenmand";
   if (S.seasons.length === 1) return n.play > .5 && n.form > 1 ? "Een debuut om te onthouden" : "De eerste stappen";
   if (n.play < .3) return "Vooral op de bank";
@@ -406,7 +445,8 @@ function summer(S) {
   const F = isF(S), n = S.now, o = [], back = S.back; S.back = false;
   const low = F ? 60 : 68, forced = S.age >= (S.pos === "gk" ? 43 : 41) || (S.age >= 33 && S.abil < low);
   if (forced) { S.card = { type: "offers", kind: "Zomer " + S.year, title: "Je lichaam beslist", text: "De telefoon van je agent blijft stil en je knieën zijn het daarmee eens. Dit was het.", o: [{ stop: 1, l: "Afscheid nemen", sub: "Naar je eindoverzicht" }] }; return; }
-  const old = S.age >= 33, want = F && S.flags.wantout >= S.year - 1, end = S.contract <= 0, bad = S.coach < 22 || (F && S.share < .16);
+  const old = S.age >= 33, want = F && S.flags.wantout >= S.year - 1, end = S.contract <= 0, gone = !!S.flags.gone, bad = gone || S.coach < 22 || (F && S.share < .16);
+  delete S.flags.gone; S.nostay = gone; if (gone && !F && !end) S.flags.trade = S.year;
   const trade = !F && !end && (S.flags.trade || (S.clubYears >= 2 && !S.flags.loyal && chance(S.coach < 30 ? .3 : .04)));
   let title, text;
   if (F) {
@@ -422,11 +462,11 @@ function summer(S) {
       if (!got.length) got.push(...Object.values(CLUBS).filter(c => c.n !== S.club && LEAGUES[c.lg].cl).sort((a, b) => S.world[a.n].s - S.world[b.n].s).slice(0, 2).map(c => c.n));
       got.forEach(g => o.push(offer(S, g, wageF(S, CLUBS[g].lg) * (.95 + rnd() * .3), S.age > 31 ? 1 + (S.age < 34) : 3 + Math.floor(rnd() * 3))));
     }
-    const canStay = !(end && bad);
+    const canStay = !gone && !(end && bad);
     if (canStay) o.unshift(offer(S, S.club, end || !go ? Math.max(S.wage * .7, wageF(S, S.lg)) : Math.max(S.wage, wageF(S, S.lg) * .95), end ? (S.age > 31 ? 1 : 3) : S.contract, { stay: 1 }));
     title = end ? "Je contract loopt af" : bad ? "De club zoekt een oplossing" : go ? "Er is interesse" : "Nog een jaar?";
-    text = back ? `Je uitleenbeurt zit erop en je bent terug bij ${S.club}. ${S.names.agent} belt.` : bad ? `Coach ${S.names.coach} rekent niet meer op je. ${S.names.agent} heeft rondgebeld.` : go ? `${S.names.agent} legt de voorstellen naast elkaar. Waar speel je volgend seizoen?` : "Je lichaam herstelt trager dan vroeger. Ga je door?";
-    if (!canStay) text += ` ${S.club} biedt je geen nieuw contract aan.`;
+    text = back ? `Je uitleenbeurt zit erop en je bent terug bij ${S.club}. ${S.names.agent} belt.` : gone ? `Er is te veel gebeurd bij ${S.club}. ${S.names.agent} heeft rondgebeld.` : bad ? `Coach ${S.names.coach} rekent niet meer op je. ${S.names.agent} heeft rondgebeld.` : go ? `${S.names.agent} legt de voorstellen naast elkaar. Waar speel je volgend seizoen?` : "Je lichaam herstelt trager dan vroeger. Ga je door?";
+    if (!canStay && !gone) text += ` ${S.club} biedt je geen nieuw contract aan.`;
   } else {
     if (!end && !trade && !old && !(S.flags.superteam >= S.year - 1 && S.contract <= 1)) return;
     const T = Object.keys(TEAMS).filter(t => t !== S.club);
@@ -442,7 +482,7 @@ function summer(S) {
       if (S.abil > 78) got.push(best[2 + Math.floor(rnd() * 5)]);
       while (got.length < 3) { const t = pick(T); if (!got.includes(t)) got.push(t); }
       [...new Set(got)].forEach((g, i) => o.push(offer(S, g, wageB(S) * (S.world[g].s > 85 ? .85 : 1), S.age > 33 ? 1 + Math.round(rnd()) : 3 + Math.round(rnd()), S.flags.superteam && i === 0 ? { tag: "De superploeg" } : {})));
-      if (S.coach > 20) o.unshift(offer(S, S.club, end ? wageB(S) * 1.12 : S.wage, end ? (S.age > 33 ? 1 : 4) : S.contract, { stay: 1 }));
+      if (S.coach > 20 && !gone) o.unshift(offer(S, S.club, end ? wageB(S) * 1.12 : S.wage, end ? (S.age > 33 ? 1 : 4) : S.contract, { stay: 1 }));
       title = end ? "Free agency" : "De superploeg belt"; text = end ? `Om middernacht gaat de markt open. ${S.names.agent} heeft drie telefoons.` : "Het plan van in februari wordt ineens echt.";
       delete S.flags.superteam;
     } else { o.push(offer(S, S.club, S.wage, S.contract, { stay: 1 })); title = "Nog een jaar?"; text = "Je lichaam herstelt trager dan vroeger. Ga je door?"; }
@@ -454,9 +494,10 @@ function summer(S) {
 function chooseOffer(S, i) {
   const o = S.card.o[i];
   if (o.stop) return end(S);
-  S.wage = o.wage; S.contract = Math.max(1, o.years);
-  if (!o.stay) { join(S, o.club); S.justMoved = true; }
   S.card = null;
+  if (o.stay) { S.wage = o.wage; S.contract = Math.max(1, o.years); return; }
+  if ((isF(S) || S.contract <= 0) && chance(.3)) { S.pend = o; eventCard(S, "sign"); if (S.card) return; S.pend = null; } // soms loopt de transfer nog mis
+  sign(S, o);
 }
 function chooseStart(S, i) {
   const o = S.card.o[i];
@@ -499,7 +540,7 @@ function legacy(S) {
     raw = t.pts * .001 + t.reb * .0006 + t.ast * .0012 + c("league") * 5.5 + c("mvp") * 8 + c("fmvp") * 4 + c("n1") * 1.7 + c("n2") * 1.1 + c("n3") * .7 + c("as") * .8 + c("dpoy") * 3 + c("def") * .5 + c("top") * 1.5 + c("oly") * 2 + c("wcb") * 1.2 + c("roy") * 1 + c("six") * .8 + c("mip") * .6 + Math.max(0, peak - 74) * .7;
     raw = 100 * (1 - Math.exp(-raw / 56));
   }
-  if (S.flags.doping) raw *= .88;
+  if (S.flags.doping) raw *= .88; if (S.flags.scandal) raw *= .9;
   return Math.round(clamp(raw, 1, 99) * 10) / 10;
 }
 function ranking(S, key = "score") {
@@ -519,6 +560,8 @@ function verdict(S) {
   else p.push(`Je speelde ${S.seasons.length} seizoenen, waarvan ${yrs} bij ${home}. Daar zingen ze je naam nog.`);
   const tr = S.trophies.length; p.push(tr === 0 ? "Een grote prijs kwam er nooit, en dat blijft het gespreksonderwerp op elk familiefeest." : tr < 4 ? `Je won ${tr === 1 ? "één prijs" : tr + " prijzen"}, en je weet van elke minuut nog waar je stond.` : `Je prijzenkast telt ${tr} trofeeën.`);
   if (S.flags.doping) p.push("Achter je naam staat voor altijd een sterretje door je dopingschorsing.");
+  if (S.flags.scandal) p.push("En over dat omkoopschandaal zal altijd iemand beginnen.");
+  if (S.flags.quit) p.push("Je stopte zelf, voor je hart het besliste.");
   p.push(S.flags.trainer ? "Volgende week sta je op het trainingsveld, nu met een fluitje." : S.flags.tv ? "Vanaf de herfst zit je elke zondag in de studio." : S.money > 60 ? "Je hoeft nooit meer te werken. Je begint een voetbalschool, of een wijngaard. Misschien allebei.".replace("voetbal", isF(S) ? "voetbal" : "basketbal") : "Eerst een lange vakantie. Daarna zie je wel.");
   return { title, text: p.join(" ") };
 }
@@ -526,7 +569,7 @@ function end(S) { S.done = true; S.queue = []; S.card = { type: "end", ...verdic
 
 function next(S) {
   S_ = S; if (S.done) return S;
-  S.card = null;
+  S.card = null; if (S.flags.quit) { end(S); return S; }
   for (let i = 0; i < 60 && !S.card; i++) { if (!S.queue.length) startSeason(S); STEPS[S.queue.shift()](S); }
   return S;
 }
