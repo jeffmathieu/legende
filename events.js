@@ -86,10 +86,6 @@ const EVENTS = [
   { l: "Het grote merk", a: ["Geld op de rekening, jouw gezicht op bushokjes.", { w: .5, f: 4 }] },
   { l: "Het kleine merk", p: .4, a: ["Je schoen is binnen een maand uitverkocht. Je hebt aandelen.", { w: 1.6, f: 11 }], b: ["Het merk gaat failliet. Je hebt wel nog tweehonderd paar schoenen.", { w: .05 }] },
   { l: "Geen van beide, focus", a: ["{agent} moet even gaan zitten.", { perf: .05, c: 3 }] }] },
-{ id: "invest", k: "Geld", w: "pre", if: S => S.money > 5, t: "Een zeker plan", x: "Een oude schoolvriend zoekt geld voor zijn restaurantketen. “Dit kán niet misgaan.”", o: [
-  { l: "Fors instappen", p: .3, a: ["Veertien vestigingen later is het je beste transfer ooit.", { w: 2 }], b: ["Het ging mis.", { w: -.7, perf: -.03 }] },
-  { l: "Een klein bedrag, voor de vriendschap", p: .5, a: ["Je krijgt het netjes terug, plus gratis frietjes voor het leven.", { w: .15 }], b: ["Geld weg, vriend gebleven.", { w: -.08 }] },
-  { l: "Weigeren", a: ["Hij is teleurgesteld. Je boekhouder stuurt een taart.", {}] }] },
 { id: "baby", k: "Privé", w: "mid", if: S => S.age >= 23 && !S.flags.baby, t: "Het is zover", x: "Je partner belt: de bevalling is begonnen. Over vijf uur speel je de belangrijkste wedstrijd van het seizoen.", o: [
   { l: "Naar het ziekenhuis", a: ["Een gezonde dochter. De ploeg stuurt een filmpje vanuit de kleedkamer.", { r: 7, f: 6, perf: .05, flag: "baby" }] },
   { l: "Eerst spelen, dan rijden", p: .5, a: ["Je beslist de match, racet weg en bent er tien minuten voor de geboorte.", { f: 15, c: 7, perf: .03, flag: "baby" }], b: ["Je mist het. Dat blijft nog lang aan je knagen.", { c: 6, perf: -.08, flag: "baby" }] }] },
@@ -357,4 +353,4 @@ const FINALS = {
       { l: "Even op de bank", d: lead, w: "De bank houdt stand. Jij komt terug voor de laatste twee minuten.", v: "Als je terugkomt, is het tien punten verschil." },
       { l: "Agressief blijven", d: show, w: "Eén block, één dunk, één titel.", v: "Fluitsignaal. Zesde fout. Je kijkt toe met een handdoek over je hoofd." }] }]
 };
-if (typeof module !== "undefined") module.exports = { EVENTS, FINALS, young, old, star, key, fringe };
+if (typeof module !== "undefined") module.exports = { lead, cool, show, EVENTS, FINALS, young, old, star, key, fringe };

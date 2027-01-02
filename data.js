@@ -366,6 +366,9 @@ const NAMES = {
   coach: ["Van Aerde", "Moretti", "Lindqvist", "Okafor", "Brandt", "Delcourt", "Ferreira", "Hughes", "Kovač", "Serrano", "Whitfield", "De Graaf", "Tessier", "Novak"],
   mate: ["Mendy", "Rojas", "Ilić", "Carter", "Bakker", "Santoro", "Diallo", "Hansen", "Peeters", "Moreira", "Walker", "Yılmaz", "Coleman", "Adeyemi"],
   agent: ["Bruno Costa", "Rachel Stein", "Marc Willems", "Dana Pierce", "Sofia Lenz"],
+  rival: ["Milan Derks", "Andre Whitlock", "Sami Nouri", "Viktor Halden", "Dario Keller", "Eli Bastin"],
+  mentor: ["Roger Claes", "Walter Price", "Etienne Marchal", "Gus Holloway", "Henk Vermeer"],
+  journo: ["Nora Vance", "Felix Aerts", "Ingrid Solberg", "Tomas Reyes"],
   young: ["Junior Amani", "Tim Verbeke", "Leo Marques", "Jaylen Brooks", "Noah Fischer", "Kofi Mensah"]
 };
 

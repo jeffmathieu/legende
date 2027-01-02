@@ -33,13 +33,9 @@ EVENTS.push(
   { l: "Elke bal opeisen", p: S => .35 + (S.abil - 70) / 80, t: "koel", a: ["Beste man op het veld. Je nieuwe supporters hebben er die avond een lied bij.", { f: 24, perf: .1, r: 6 }], b: ["Je speelt je slechtste match in jaren, en zeventigduizend mensen genieten ervan.", { f: -12, perf: -.08 }] },
   { l: "Je handen vouwen naar je oude vak", p: .5, a: ["Een klein deel klapt terug. Het is een begin.", { f: 4, r: 3 }], b: ["Nu is iedereen boos: het oude vak én het nieuwe.", { f: -15 }] },
   { l: "Buikgriep hebben", a: ["Niemand gelooft het. Je nieuwe ploegmaats het minst.", { r: -14, c: -10, f: -10 }] }] },
-{ id: "clause", s: "f", k: "Contract", w: "pre", own: 1, if: S => S.contract > 1 && S.abil > 70, t: "De kleine lettertjes", x: "De club wil je contract openbreken. {agent} schuift drie versies naar je toe. Het verschil zit in artikel 14: de afkoopsom.", o: [
-  { l: "Een lage afkoopsom, iets meer loon", a: ["Voor een topclub ben je nu een koopje. Dat was de bedoeling.", { raise: 1.1, flag: "c_clause" }] },
-  { l: "Een torenhoge afkoopsom, veel meer loon", a: ["Vijf jaar, veel geld en een slot op de deur.", { raise: 1.45, con: 5, f: 5 }] },
-  { l: "Alles laten zoals het is", a: ["Je houdt je handen vrij.", { c: -3 }] }] },
-{ id: "clause2", s: "f", k: "Transfer", w: "pre", big: 1, need: "c_clause", bid: "up", t: "Iemand heeft je clausule betaald", x: "Een koerier van {bid} brengt een cheque naar het kantoor van de bond. {club} kan niets meer doen. Alleen jij nog.", o: [
+{ id: "clause2", s: "f", k: "Transfer", w: "pre", big: 1, need: "c_clause", bid: "up", if: S => S.clause > 0 && S.clause < valueOf(S) * 1.7, t: "Iemand heeft je clausule betaald", x: "Een koerier van {bid} brengt een cheque naar het kantoor van de bond. {club} kan niets meer doen. Alleen jij nog.", o: [
   { l: "Naar {bid}", a: ["Je hebt een uur om je kast leeg te maken. {mate} helpt dragen en zegt niet veel.", { move: 1, raise: 1.3 }] },
-  { l: "Blijven, zonder clausule en met een beter contract", a: ["Je staat op het balkon van het stadion met een sjaal boven je hoofd.", { raise: 1.4, con: 5, f: 22, flag: "loyal" }] },
+  { l: "Blijven, zonder clausule en met een beter contract", a: ["Je staat op het balkon van het stadion met een sjaal boven je hoofd.", { raise: 1.4, con: 5, f: 22, flag: "loyal", noclause: 1 }] },
   { l: "Ze tegen elkaar laten opbieden", p: .45, t: "koel", a: ["Na vier rondes haakt {club} af. {bid} betaalt je bijna het dubbele.", { move: 1, raise: 1.85, f: -5 }], b: ["{bid} trekt de cheque terug, {club} het voorstel. Je zit alleen in een vergaderzaal.", { c: -12, f: -16, r: -5 }] }] },
 { id: "twosign", s: "f", k: "Contract", w: "pre", big: 1, once: 1, bid: "up", if: S => S.age >= 20, t: "Twee handtekeningen", x: "{agent} liet je vorige maand “iets kleins” tekenen. Het blijkt een contract bij {bid}. Je hebt er ook nog een bij {club}.", o: [
   { l: "Volhouden dat het contract bij {bid} geldt", p: .5, a: ["De bond geeft je gelijk. Je bent nu speler van {bid}, en berucht.", { move: 1, raise: 1.45, f: -6, fame: 5 }], b: ["De bond verklaart alles ongeldig en schorst je vier maanden.", { susp: .35, f: -16, c: -12, w: -.3 }] },
@@ -89,18 +85,6 @@ EVENTS.push(
   { l: "Je contract laten aflopen en op jezelf gokken", p: .6, a: ["Je speelt alsof er iemand meeschrijft. Er schrijft ook iemand mee.", { con: 1, perf: .13 }], b: ["Je denkt bij elk schot aan je volgende contract. Dat zie je.", { con: 1, perf: -.1 }] }] },
 
 // ---------- contractruzies
-{ id: "lowball", k: "Contract", w: "pre", big: 1, own: 1, u: 1.4, if: S => S.contract <= 1 && S.share > .5 && S.seasons.length > 0, t: "Een beledigend voorstel", x: "Je zit in je laatste jaar. Het voorstel van {club} is lager dan wat {mate} verdient, en die speelt amper.", o: [
-  { l: "Het voorstel op tafel laten liggen en naar de pers", p: .5, t: "flair", a: ["De fans dreigen hun abonnement op te zeggen. Een dag later ligt er een heel ander papier.", { raise: 1.7, con: 4, c: -4 }], b: ["De club zet je weg als een geldwolf. De onderhandelingen zijn voorbij.", { f: -18, c: -8, r: -4, gone: 1 }] },
-  { l: "Tekenen, want je houdt van deze club", a: ["Je laat geld liggen. In het stadion hangt voortaan een vlag met je gezicht.", { raise: 1.1, con: 4, f: 18, flag: "loyal" }] },
-  { l: "Je contract laten aflopen", a: ["Vanaf nu ben je een speler die vertrekt. Je speelt wel vrijuit.", { con: 1, f: -10, perf: .07 }] }] },
-{ id: "paygap", k: "Contract", w: "mid", own: 1, if: S => key(S) && S.contract > 1, t: "De loonlijst ligt op straat", x: "Een krant publiceert wat iedereen verdient. {mate} krijgt het dubbele van jou. Aan tafel kijkt iedereen naar zijn bord.", o: [
-  { l: "Meteen gelijke behandeling eisen", p: .5, a: ["De club wil geen ruzie en past je contract aan.", { raise: 1.45, r: -4 }], b: ["“Na het seizoen.” Dat zeiden ze vorig jaar ook.", { c: -7, perf: -.04 }] },
-  { l: "Er een grap over maken", t: "flair", p: .75, a: ["“{mate} betaalt vanavond.” Hij betaalt ook echt.", { r: 14 }], b: ["{mate} vindt het niet grappig.", { r: -8 }] },
-  { l: "{agent} in stilte laten werken", a: ["Drie maanden later krijg je opslag. Niemand schrijft erover.", { raise: 1.15 }] }] },
-{ id: "bonusbench", k: "Contract", w: "winter", big: 1, own: 1, if: S => S.share > .45, t: "Nog één wedstrijd tot je bonus", x: "Bij je volgende wedstrijd moet de club je een fortuin betalen. En kijk, je staat ineens drie weken op rij niet op het wedstrijdblad.", o: [
-  { l: "De spelersvakbond inschakelen", p: .6, a: ["Ze moeten betalen, met rente. {coach} geeft toe dat het niet zijn idee was.", { w: 1.1, f: 6 }], b: ["De club bewijst dat je “niet fit” was. Je bent nu officieel een lastige.", { c: -13, susp: .1, gone: 1 }] },
-  { l: "Afzien van je bonus om te spelen", a: ["Je tekent een blad en staat zondag weer op het veld.", { c: 12, f: 11, r: 5 }] },
-  { l: "Er de helft van maken", p: .8, a: ["Iedereen redt zijn gezicht.", { w: .5, c: 3 }], b: ["Ze beloven het. Je wacht er nog altijd op.", { c: -4, perf: -.02 }] }] },
 { id: "unpaid", s: "f", k: "Contract", w: "mid", big: 1, own: 1, u: .8, if: S => S.world[S.club].rank > 5 && S.seasons.length > 0, t: "Het loon komt niet", x: "Voor de derde maand op rij is er niets gestort. De wasvrouw en de terreinman zijn er erger aan toe dan jij.", o: [
   { l: "Een staking leiden", p: .55, t: "leider", a: ["Eén training zonder spelers, met alle camera's erbij. Op vrijdag is iedereen betaald.", { r: 18, f: 8, w: .05 }], b: ["De sponsor haakt af. Nu is er helemaal geen geld meer.", { club: -3.5, r: 5, c: -8 }] },
   { l: "Het personeel uit eigen zak betalen", a: ["Je zegt er niets over. De wasvrouw wel.", { loss: .15, w: -.2, r: 16, f: 20, flag: "loyal" }] },
@@ -113,10 +97,6 @@ EVENTS.push(
   { l: "De strijd aangaan", p: S => .35 + (S.abil - 72) / 50, t: "werker", a: ["De sterren komen, en jij blijft staan. Dit wordt iets groots.", { club: 5, c: 9, perf: .05 }], b: ["De sterren komen, en jij zit ernaast. In een heel mooie stoel, dat wel.", { club: 5, c: -20 }] },
   { l: "Eerst een nieuw contract eisen", p: .6, a: ["Geld speelt geen rol, zeggen ze. Dat merk je.", { club: 4, raise: 1.7, con: 4 }], b: ["Voor dat bedrag kopen ze liever iemand anders.", { club: 4, c: -10, gone: 1 }] },
   { l: "Openlijk vragen waar dat geld vandaan komt", a: ["Een groot deel van de fans steunt je. De nieuwe eigenaars onthouden je naam.", { club: 4, f: 15, c: -12, leave: 1 }] }] },
-{ id: "weight", k: "Contract", w: "pre", own: 1, if: S => S.age > 22, t: "De gewichtsclausule", x: "In je contract staat een streefgewicht. Na de vakantie sta je op de weegschaal, met de hele staf erbij. Drie kilo te veel.", o: [
-  { l: "De boete betalen en trainen", a: ["In oktober ben je scherper dan ooit.", { w: -.04, b: 9 }] },
-  { l: "“Dat is spier.”", p: .4, t: "flair", a: ["De dokter meet het na. Het is echt spier.", { r: 8, c: 3 }], b: ["De dokter meet het na.", { c: -8, r: 3 }] },
-  { l: "Een crashdieet", p: .4, a: ["Het lukt, vraag niet hoe.", { c: 6, b: -3 }], b: ["Je valt flauw op training.", { b: -11, out: .05 }] }] },
 
 // ---------- na het kiezen van een nieuwe club
 { id: "s_medical", k: "Transfer", w: "sign", big: 1, stay: 1, t: "De medische keuring", x: "Alles is rond met {to}. Dan houdt de clubarts een scan van je knie tegen het licht, en hij kijkt iets te lang.", o: [
@@ -303,4 +283,6 @@ EVENTS.push(
   { l: "“Dat dacht ik ook, op mijn negentiende.”", t: "koel", a: ["Hij moet lachen. De match is gewoon goed.", { f: 7 }] },
   { l: "Hem na de match raad geven", a: ["Hij noemt je jaren later in zijn Hall of Fame-speech.", { f: 11, r: 5, fame: 3 }] }] }
 );
+// ruzies over je contract en grote geldverliezen: samen hoogstens één keer in de vijf jaar
+for (const e of EVENTS) if (e.w !== "sign" && (e.k === "Contract" || e.o.some(o => [o.a, o.b].some(r => r && r[1].loss)))) e.sour = 1;
 if (typeof module !== "undefined") module.exports = { EVENTS };

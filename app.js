@@ -31,7 +31,7 @@ const MEDAL = '<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M8 2h6l3 9h-
 
 // ---------- hulp
 const nf = (x, d = 0) => Number(x).toLocaleString("nl-BE", { minimumFractionDigits: d, maximumFractionDigits: d });
-const cash = m => `${S && S.sport === "b" ? "$" : "€"} ${m >= 1 ? nf(m, m < 10 ? 1 : 0) + " miljoen" : nf(Math.max(1, m * 1000)) + ".000"}`;
+const cash = m => `${S && S.sport === "b" ? "$" : "€"} ${m >= 1 ? nf(m, m < 10 ? 1 : 0) + " miljoen" : nf(Math.max(1, m * 1000)) + ".000"}`;
 const club = n => CLUBS[n] || TEAMS[n] || ROUTES[n];
 const colour = () => S.card && S.card.club ? club(S.card.club) : S.club ? club(S.club) : { a: "#15181b", b: "#ffffff", pat: "p" };
 const group = list => { const m = new Map(); for (const x of list) { if (!m.has(x.n)) m.set(x.n, []); m.get(x.n).push(x); } return [...m.entries()].sort((a, b) => weight(b[1][0].k) - weight(a[1][0].k) || b[1].length - a[1].length); };
@@ -70,22 +70,24 @@ function slider(k, title, sub) {
 const preview = () => shirt(form.sport, form.sport === "f" ? { a: "#ffffff", b: "#15181b", pat: "p" } : { a: "#ffffff", b: "#15181b", pat: "p" }, form.name || "Jouw naam", form.num);
 function band() {
   const c = colour(), n = S.card && S.card.club || S.club;
-  return `<div class="band" style="${colours(c)}"><div class="bar"><span>${S.club ? `${seasonName(S.year)}, ${S.age} jaar` : `${S.age} jaar`}</span><span class="acts"><button data-a="comp">Competitie</button><button data-a="menu">Overzicht</button></span></div>
-  <div class="who"><div><h1>${esc(S.name)}</h1><p>${esc(n || nationOf(S).n)}${S.loan ? " (uitgeleend)" : ""}</p><p>${POS[S.sport][S.pos]}</p></div>${shirt(S.sport, c, S.name, S.num)}</div></div>
+  return `<div class="band" style="${colours(c)}"><div class="bar"><span>${S.club ? seasonName(S.year) : `${S.age} jaar`}</span><span class="acts"><button data-a="comp">Competitie</button><button data-a="money">Geld</button><button data-a="menu">Overzicht</button></span></div>
+  <div class="who"><div><h1>${esc(S.name)}</h1><p>${esc(n || nationOf(S).n)}${S.loan ? " (uitgeleend)" : ""}</p><p>${POS[S.sport][S.pos]}, ${S.age} jaar</p></div>${shirt(S.sport, c, S.name, S.num)}</div></div>
   ${S.club ? `<div class="meters">${[["Niveau", S.abil, 45], ["Coach", S.coach], ["Groep", S.room], ["Fans", S.fans], ["Fysiek", S.body]].map(([l, v, b]) => `<div class="${!b && v < 30 ? "low" : ""}" style="--v:${b ? Math.max(4, (v - b) / (99 - b) * 100) : v}%"><b>${Math.round(v)}</b>${l}<i></i></div>`).join("")}</div>` : ""}`;
 }
 function chip([l, v, own]) {
   const up = v > 0, t = own ? esc(l) : l === "Geld" ? `${up ? "+" : "−"} ${cash(Math.abs(v))}` : l === "Niveau" || l === "Groeikansen" || l === "Vorm" || l === "Ploeg" ? `${l} ${up ? "omhoog" : "omlaag"}` : l === "Seizoen gemist" ? `${Math.max(2, Math.round(-v * 42))} weken aan de kant` : `${l} ${up ? "+" : "−"}${Math.abs(v)}`;
   return `<li class="${up ? "up" : "down"}">${t}</li>`;
 }
-const optClub = (o, i) => `<div class="${CLUBS[o.club] || TEAMS[o.club] ? "offer" : ""}"><button class="opt club" data-a="pick" data-v="${i}">${shirt(S.sport, club(o.club), "", S.num)}<span>${esc(o.l)}${o.stay ? " (blijven)" : ""}${o.tag ? ` (${esc(o.tag.toLowerCase())})` : ""}<small>${esc(o.sub)}</small>${o.role ? `<small class="wage"><span>${o.role}</span><span>${cash(o.wage)}/jaar</span><span>${o.years} jaar</span></small>` : ""}</span></button>${CLUBS[o.club] || TEAMS[o.club] ? `<button class="info" data-a="cinfo" data-v="${esc(o.club)}" aria-label="Info over ${esc(o.club)}">Info</button>` : ""}</div>`;
+const optClub = (o, i) => `<div class="${CLUBS[o.club] || TEAMS[o.club] ? "offer" : ""}"><button class="opt club" data-a="pick" data-v="${i}">${shirt(S.sport, club(o.club), "", S.num)}<span>${esc(o.l)}${o.tag ? ` (${esc(o.tag.toLowerCase())})` : o.stay ? " (blijven)" : ""}<small>${esc(o.sub)}</small>${o.fee ? `<small class="fee">Bod aan je club: ${cash(o.fee)}</small>` : o.free ? '<small class="fee">Transfervrij: geen transfersom</small>' : ""}${o.role ? `<small class="wage"><span>${o.role}</span><span>${cash(o.wage)}/jaar</span><span>${o.years} jaar</span></small>` : ""}</span></button>${CLUBS[o.club] || TEAMS[o.club] ? `<button class="info" data-a="cinfo" data-v="${esc(o.club)}" aria-label="Info over ${esc(o.club)}">Info</button>` : ""}</div>`;
+const listing = rows => `<ul class="list">${rows.map(([a, b]) => `<li><span>${esc(a)}</span><span>${esc(b)}</span></li>`).join("")}</ul>`;
 function play() {
   const c = S.card; if (c.type === "end") return ending();
   let h = "", cls = "";
   const head = `<p class="kind">${esc(c.kind)}${c.type === "event" && c.big ? '<span class="heavy">Grote gevolgen</span>' : ""}</p><h1>${esc(c.title)}</h1>`;
   const plain = c.o && `<div class="opts">${c.o.map((o, i) => o.club ? optClub(o, i) : `<button class="opt" data-a="pick" data-v="${i}">${esc(o.l)}${o.sub ? `<small>${esc(o.sub)}</small>` : ""}</button>`).join("")}</div>`;
   const go = '<div class="foot"><button class="btn" data-a="next">Verder</button></div>';
-  if (c.type === "decider") h = `<div class="stage">${head}<p class="text">${esc(c.text)}</p></div>${plain}`;
+  if (c.type === "decider") h = `<div class="stage">${head}${c.lead ? `<p class="lead">${esc(c.lead)}</p>` : ""}<p class="text">${esc(c.text)}</p></div>${plain}`;
+  else if (c.type === "deal") h = `${head}<p class="text">${esc(c.text)}</p>${listing(c.rows)}${c.phase === "terms" ? `<p class="patience" role="img" aria-label="Geduld van de club: ${c.left} van 3">Geduld van de club ${[1, 2, 3].map(i => `<i class="${i <= c.left ? "on" : ""}"></i>`).join("")}</p>` : ""}${plain}`;
   else if (c.type === "outcome") { cls = c.big ? (c.good ? "won" : "lost") : ""; h = `${head}<p class="chose">${esc(c.chose)}</p><p class="text">${esc(c.text)}</p>${c.deltas.length ? `<ul class="chips">${c.deltas.map(chip).join("")}</ul>` : ""}${go}`; }
   else if (c.type === "season") h = `${head}${season(c)}${go}`;
   else h = `${head}<p class="text">${esc(c.text)}</p>${plain || go}`;
@@ -170,25 +172,70 @@ function ending() {
   const val = r => F ? (gk ? r.clean : r.goals) : r.ppg, max = Math.max(1, ...S.seasons.map(val));
   const stints = []; for (const r of S.seasons) { const l = stints[stints.length - 1]; if (l && l.club === r.club) { l.to = r.y + 1; l.v += F ? (gk ? r.clean : r.goals) : r.pts; } else stints.push({ club: r.club, from: r.y, to: r.y + 1, v: F ? (gk ? r.clean : r.goals) : r.pts, loan: r.loan }); }
   const tabs = F ? [["score", "Legendescore"], ["goals", "Goals"], ["cl", "Champions Leagues"], ["bdo", "Ballons d'Or"]] : [["score", "Legendescore"], ["pts", "Punten"], ["reb", "Rebounds"], ["ast", "Assists"], ["rings", "Titels"], ["mvp", "MVP's"]];
-  const moments = S.moments.slice().sort((a, b) => b.w - a.w).slice(0, 6).sort((a, b) => a.y - b.y);
   const best = stints.reduce((a, b) => b.to - b.from > a.to - a.from ? b : a, stints[0] || { club: S.club }), col = club(best.club);
   return `<div class="band" style="${colours(col)}"><div class="bar"><span>${S.seasons.length ? `${S.seasons[0].y}–${S.year}` : S.year}</span><button data-a="home">Menu</button></div><div class="who"><div><h1>${esc(c.title)}</h1><p>${esc(S.name)}</p><p>${POS[S.sport][S.pos]}, ${esc(nationOf(S).n)}</p></div>${shirt(S.sport, col, S.name, S.num)}</div></div>
   <div class="pad" style="${colours(col)}"><div class="score"><span class="num">${nf(c.score, 1)}</span><span class="sub">legendescore<br>op 100</span></div><p class="text">${esc(c.text)}</p>${totalsHtml()}
+  <h2>Het verhaal van ${esc(S.name)}</h2><div id="story">${storyHtml()}</div>
   <h2>Je plaats tussen de groten</h2><div class="tabs">${tabs.map(([k, l]) => `<button data-a="tab" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join("")}</div><ol class="rank" id="rank">${rankHtml()}</ol><button class="btn plain" data-a="all">${all ? "Toon minder" : "Toon de hele lijst"}</button>
   <p class="sub small">De legendescore van echte spelers is onze eigen inschatting. ${F ? "Hun goals (club en land) zijn bij benadering" : "De cijfers van spelers die nog actief zijn, zijn bij benadering"}, stand eind 2026.</p>
   <h2>Trofeeën</h2>${S.trophies.length ? prizes(S.trophies, CUP) : '<p class="sub">De kast bleef leeg.</p>'}
   <h2>Individuele prijzen</h2>${S.awards.length ? prizes(S.awards, MEDAL) : '<p class="sub">Geen. Je was een ploegspeler.</p>'}
   <h2>Je shirts</h2><div class="rail" tabindex="0" role="group" aria-label="Shirts per club">${stints.map(s => `<div>${shirt(S.sport, club(s.club), S.name, S.num)}<b>${esc(s.club)}</b>${s.from}–${s.to}${s.loan ? ", huur" : ""}<br>${nf(s.v)} ${F ? (gk ? "keer de nul" : "goals") : "punten"}</div>`).join("")}</div>
   <h2>${F ? (gk ? "Keer de nul per seizoen" : "Goals per seizoen") : "Punten per wedstrijd"}</h2><div class="bars">${S.seasons.map(r => `<div><span>${seasonName(r.y)}</span><i style="--w:${val(r) / max * 100}%;--k:${club(r.club).a}"><b>${nf(val(r), F ? 0 : 1)}</b></i></div>`).join("")}</div>
-  <h2>Beslissende momenten</h2>${moments.map(m => `<div class="moment"><h3>${esc(m.t)}</h3><p>${esc(m.x)}</p><p class="sub small">${seasonName(m.y)}, ${esc(m.c)}</p></div>`).join("") || '<p class="sub">Een rustige carrière.</p>'}
-  <h2>Alles op een rij</h2>${table()}<ul class="list"><li><span>Verdiend</span><span>${cash(S.money)}</span></li></ul>
+  ${wealthHtml()}
+  <h2>Alles op een rij</h2>${table()}
   <div class="foot"><button class="btn" data-a="new" data-v="${S.sport}">Nieuwe carrière</button><button class="btn plain" data-a="share">Resultaat kopiëren</button></div></div>`;
 }
-function menu() {
-  sheet.innerHTML = `<div><h2>${esc(S.name)}, ${S.age} jaar</h2>${S.seasons.length ? totalsHtml() : '<p class="sub">Je eerste seizoen moet nog beginnen.</p>'}${S.trophies.length ? `<h2>Trofeeën</h2>${prizes(S.trophies, CUP)}` : ""}${S.awards.length ? `<h2>Individuele prijzen</h2>${prizes(S.awards, MEDAL)}` : ""}${S.seasons.length ? `<h2>Seizoenen</h2>${table()}` : ""}
-  <ul class="list"><li><span>Verdiend</span><span>${cash(S.money)}</span></li>${S.club ? `<li><span>Contract</span><span>nog ${Math.max(1, S.contract)} jaar</span></li><li><span>Coach</span><span>${esc(S.names.coach)}</span></li>` : ""}</ul>
-  <div class="foot"><button class="btn" data-a="close">Terug naar het spel</button><button class="btn plain" data-a="home">Naar het menu (blijft bewaard)</button>${S.seasons.length ? '<button class="btn plain down" data-a="stop">Carrière nu beëindigen</button>' : ""}</div></div>`;
-  sheet.showModal(); sheet.scrollTop = 0;
+// ---------- je verhaal, per club of per jaar
+let storyBy = "club", mtab = "verhaal";
+const moment = (m, year) => `<li><b>${year ? esc(m.k || "Hoogtepunt") : seasonName(m.y)}</b><h4>${esc(m.t)}</h4>${m.s ? `<p>${esc(m.s)}</p>` : ""}${m.q ? `<p class="q">Jij koos: ${esc(m.q)}</p>` : ""}<p>${esc(m.x)}</p></li>`;
+const won = l => l.length ? `<p class="won-list">${[...new Set(l.map(t => t.n))].map(n => { const k = l.filter(t => t.n === n).length; return esc(k > 1 ? `${k}× ${n}` : n); }).join(", ")}</p>` : "";
+function pickBest(items, n) { // de zwaarste momenten, maar niet vier keer dezelfde bekerfinale
+  const seen = {}, top = new Set(items.slice().sort((a, b) => (b.w || 0) - (a.w || 0)).filter(m => { const k = m.t.split(":")[0]; return (seen[k] = (seen[k] || 0) + 1) <= 1; }).slice(0, n)); return [items.filter(m => top.has(m)), items.filter(m => !top.has(m))]; }
+function storyHtml() {
+  upgrade(S); const F = S.sport === "f", gk = S.pos === "gk", ch = story(S);
+  const tabs = `<div class="tabs">${[["club", "Per club"], ["jaar", "Per jaar"]].map(([k, l]) => `<button data-a="storyby" data-v="${k}" aria-pressed="${storyBy === k}">${l}</button>`).join("")}</div>`;
+  const rest = (l, year) => l.length ? `<details><summary>Nog ${l.length} ${l.length === 1 ? "moment" : "momenten"}</summary><ol class="beats">${l.map(m => moment(m, year)).join("")}</ol></details>` : "";
+  if (!ch.length) return '<p class="sub">Je verhaal begint bij je eerste contract.</p>';
+  if (storyBy === "club") return tabs + ch.map((c, i) => { const [top, more] = pickBest(c.items, 5);
+    return `<section class="chapter" style="${colours(club(c.club))}"><header>${shirt(S.sport, club(c.club), S.name, S.num)}<div><p>Hoofdstuk ${i + 1}, ${c.live ? `vanaf ${c.from}` : `${c.from}–${c.to}`}</p><h3>${esc(c.title)}</h3><p>${esc(c.club)}${c.loan ? " (huur)" : ""}</p></div></header>
+    <p>${esc(c.intro)}${c.seasons.length ? ` ${esc(c.line)}.` : ""}</p>${won(c.tr)}${won(c.aw)}<ol class="beats">${top.map(m => moment(m)).join("")}</ol>${rest(more)}${c.outro ? `<p class="outro">${esc(c.outro)}</p>` : ""}</section>`; }).join("") + (S.done ? closing() : "");
+  const all = ch.flatMap(c => c.items);
+  return tabs + S.seasons.map((r, i) => { const items = all.filter(m => i === 0 ? m.y <= r.y : i === S.seasons.length - 1 && S.done ? m.y >= r.y : m.y === r.y), [top, more] = pickBest(items, 3);
+    return `<section class="chapter year" style="${colours(club(r.club))}"><header><div><p>${seasonName(r.y)}, ${r.age} jaar, ${esc(r.club)}${r.loan ? " (huur)" : ""}</p><h3>${esc(r.h || (r.tr.length ? `Winnaar ${r.tr[0]}` : "Een seizoen"))}</h3></div></header>
+    <p>${F ? `${r.apps} wedstrijden, ${gk ? `${r.clean} keer de nul` : `${count(r.goals, "goal")}, ${count(r.assists, "assist")}`}, ${r.rank}e in de stand` : `${nf(r.ppg, 1)} punten, ${nf(r.rpg, 1)} rebounds, ${nf(r.apg, 1)} assists, ${r.wins} zeges`}.</p>${won([...r.tr, ...r.aw].map(n => ({ n })))}<ol class="beats">${top.map(m => moment(m, 1)).join("")}</ol>${rest(more, 1)}</section>`; }).join("") + (S.done ? closing() : "");
+}
+const closing = () => { const e = epilogue(S); return e.length ? `<section class="closing"><h3>En daarna</h3>${e.map(x => `<p>${esc(x)}</p>`).join("")}</section>` : ""; };
+function wealthHtml() {
+  upgrade(S); const own = GOODS.filter(g => S.things[g.id]), fees = S.transfers.filter(t => t.fee), rows = [["Verdiend in je carrière", cash(S.earned)], ["Vermogen", cash(worth(S))]];
+  if (fees.length) rows.push(["Alle transfersommen samen", cash(fees.reduce((a, t) => a + t.fee, 0))]);
+  return `<h2>Wat je opbouwde</h2>${listing(rows)}${own.length ? `<ul class="owned">${own.map(g => `<li>${esc(g.n)} <span>${S.things[g.id]}</span></li>`).join("")}</ul>` : ""}${S.transfers.length ? `<h2>Je transfers</h2>${transfersHtml()}` : ""}`;
+}
+const transfersHtml = () => `<ul class="years">${S.transfers.map(t => `<li><b>${t.y}</b><span>${esc(t.from)} naar <strong>${esc(t.to)}</strong><br>${t.fee ? cash(t.fee) : t.kind === "trade" ? "trade" : "transfervrij"}</span></li>`).join("")}</ul>`;
+function contractHtml() {
+  if (!S.club) return '<p class="sub">Je hebt nog geen contract.</p>'; const F = S.sport === "f", y = Math.max(1, S.contract), rows = [["Club", S.club], ["Loon per jaar", cash(S.wage)], ["Loopt tot", `${S.year + y} (nog ${y} jaar)`], ["Bonus per prijs", S.bonus ? cash(S.bonus) : "geen"]];
+  if (F) rows.push(["Afkoopsom", S.clause ? cash(S.clause) : "niet vastgelegd"], ["Marktwaarde", cash(valueOf(S))]); else rows.push(["Laatste jaar", S.popt ? "jij beslist" : "ligt vast"], ["Trade", S.flags.loyal ? "alleen als jij ja zegt" : "altijd mogelijk"]);
+  rows.push(["Coach", S.names.coach], ["Agent", S.names.agent]);
+  return `${listing(rows)}<p class="sub small">${F ? "Heb je nog een contract, dan moet een nieuwe club een transfersom betalen. Loopt het af, dan vertrek je gratis en kun je zelf meer vragen." : "In de NBA kun je geruild worden, tenzij je een no-tradeclausule hebt. Loopt je contract af, dan kies je zelf."}</p>${S.transfers.length ? `<h3>Je transfers</h3>${transfersHtml()}` : ""}`;
+}
+function menu(keep) {
+  upgrade(S); const y = sheet.scrollTop, tabs = [["verhaal", "Verhaal"], ["cijfers", "Cijfers"], ["contract", "Contract"]];
+  const h = mtab === "verhaal" ? `<div id="story">${storyHtml()}</div>` : mtab === "contract" ? contractHtml() : `${S.seasons.length ? totalsHtml() : '<p class="sub">Je eerste seizoen moet nog beginnen.</p>'}${S.trophies.length ? `<h3>Trofeeën</h3>${prizes(S.trophies, CUP)}` : ""}${S.awards.length ? `<h3>Individuele prijzen</h3>${prizes(S.awards, MEDAL)}` : ""}${S.seasons.length ? `<h3>Seizoenen</h3>${table()}` : ""}`;
+  sheet.innerHTML = `<div style="${colours(colour())}"><div class="top"><h2>${esc(S.name)}, ${S.age} jaar</h2><button data-a="close">Sluiten</button></div><div class="tabs">${tabs.map(([k, l]) => `<button data-a="mtab" data-v="${k}" aria-pressed="${mtab === k}">${l}</button>`).join("")}</div>${h}
+  <div class="foot"><button class="btn" data-a="close">Terug naar het spel</button><button class="btn plain" data-a="home">Naar het menu (blijft bewaard)</button>${S.seasons.length && S.card.type !== "after" ? '<button class="btn plain down" data-a="stop">Carrière nu beëindigen</button>' : ""}</div></div>`;
+  if (!sheet.open) sheet.showModal(); sheet.scrollTop = keep === true ? y : 0;
+}
+// ---------- geld
+let said = "";
+function money(keep) {
+  upgrade(S); const y = sheet.scrollTop, inv = Object.values(S.inv).reduce((a, b) => a + b, 0), staff = GOODS.filter(g => g.year && S.staff[g.id]).reduce((a, g) => a + costOf(S, g), 0);
+  const item = g => { const c = costOf(S, g), has = S.things[g.id] || S.staff[g.id], can = S.money >= c;
+    if (g.inv) { const v = S.inv[g.id] || 0; return `<li class="inv"><div><b>${g.n}</b><small>${g.d}</small>${v ? `<small class="now">Nu ${cash(v)}</small>` : ""}</div><div class="acts2"><button data-a="put" data-v="${g.id}:.25"${S.money < .01 ? " disabled" : ""} aria-label="Kwart van je geld in ${g.n}">+ 25%</button><button data-a="put" data-v="${g.id}:.5"${S.money < .01 ? " disabled" : ""} aria-label="Helft van je geld in ${g.n}">+ 50%</button>${v ? `<button data-a="put" data-v="${g.id}:-1" aria-label="${g.n} verkopen">Verkopen</button>` : ""}</div></li>`; }
+    return `<li><div><b>${g.n}</b><small>${g.d}</small></div>${S.things[g.id] ? `<span class="got">Sinds ${S.things[g.id]}</span>` : `<button data-a="buy" data-v="${g.id}"${!has && !can ? " disabled" : ""}>${has ? "Stopzetten" : `${cash(c)}${g.year ? "<small>per jaar</small>" : ""}`}</button>`}</li>`; };
+  sheet.innerHTML = `<div style="${colours(colour())}"><div class="top"><h2>Je geld</h2><button data-a="close">Sluiten</button></div><div class="purse"><div><span class="num">${cash(S.money)}</span><small>vrij te besteden</small></div>${inv ? `<div><span class="num">${cash(inv)}</span><small>geïnvesteerd</small></div>` : ""}</div>
+  <p class="sub small" aria-live="polite">${said ? esc(said) : `Je verdient ${cash(S.wage)} per jaar${staff ? ` en betaalt ${cash(staff)} aan je team` : ""}. Je loon komt erbij aan het einde van elk seizoen.`}</p>
+  ${[...new Set(GOODS.map(g => g.cat))].map(c => `<h3>${c}</h3><ul class="shop">${GOODS.filter(g => g.cat === c).map(item).join("")}</ul>`).join("")}</div>`;
+  said = ""; if (!sheet.open) sheet.showModal(); sheet.scrollTop = keep === true ? y : 0;
 }
 function finish() { // één keer in de eregalerij
   if (!S.done || S.saved) return; S.saved = true; const t = totals(S);
@@ -219,8 +266,11 @@ const act = {
   ctab(v) { cv.tab = v; showComp(); }, cclub(v) { cv.y = sheet.open ? sheet.scrollTop : 0; if (!sheet.open) { cv = { lg: lgOf(v), tab: "stand", club: v, direct: true }; } else cv.club = v; showComp(); },
   cinfo(v) { cv = { lg: lgOf(v), tab: "stand", club: v, direct: true }; showComp(); }, cback() { if (cv.direct) return sheet.close(); const y = cv.y || 0; cv.club = null; showComp(); sheet.scrollTop = y; },
   pick(v) { choose(S, +v); finish(); save(); render(); }, next() { next(S); finish(); save(); render(); },
-  menu, close() { sheet.close(); }, tab(v) { tab = v; render(false); }, all() { all = !all; render(false); }, share(v, b) { share(b); },
-  stop(v, b) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Zeker? Dit kan niet ongedaan gemaakt worden"; return; } sheet.close(); end(S); finish(); save(); render(); }
+  menu() { menu(); }, mtab(v) { mtab = v; menu(); }, storyby(v) { storyBy = v; if (sheet.open) menu(true); else $("#story").innerHTML = storyHtml(); },
+  money() { money(); }, buy(v) { const g = GOODS.find(x => x.id === v), had = S.staff[v]; if (buy(S, v)) said = had ? `${g.n}: stopgezet.` : g.year ? `${g.n} begint volgend seizoen.` : `${g.n}: geregeld.`; save(); render(false); money(true); },
+  put(v) { const [id, p] = v.split(":"); invest(S, id, +p); said = +p < 0 ? "Verkocht. Het geld staat op je rekening." : "Geïnvesteerd. Na elk seizoen zie je wat het opbrengt."; save(); money(true); },
+  close() { sheet.close(); }, tab(v) { tab = v; render(false); }, all() { all = !all; render(false); }, share(v, b) { share(b); },
+  stop(v, b) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Zeker? Dit kan niet ongedaan gemaakt worden"; return; } sheet.close(); retire(S); save(); render(); }
 };
 // het startniveau kan nooit boven het potentieel liggen: de andere schuif volgt
 function fit(k) { if (!(form.ownPot && form.ownStart) || form.start <= form.pot) return; if (k === "pot") form.start = form.pot; else form.pot = form.start; }
@@ -232,7 +282,7 @@ app.addEventListener("input", e => { const t = e.target;
   if (t.id === "num") t.value = t.value.replace(/\D/g, ""); if (t.id in form) { form[t.id] = t.id === "num" && t.value !== "" ? +t.value : t.value; const p = $("#preview"); if (p) p.innerHTML = preview(); } });
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ S, form, view }));
-const boot = d => { if (d && d.form) { S = d.S || S; form = d.form; view = d.view; } if (S && !S.done && !S.pl) { worldStart(S); save(); } render(); }; // oude carrières krijgen de competitie erbij
+const boot = d => { if (d && d.form) { S = d.S || S; form = d.form; view = d.view; } if (S && !S.done && !S.pl) { worldStart(S); save(); } if (S) load(S); render(); }; // oude carrières krijgen de competitie erbij
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch { /* geen offline versie op deze plek */ } }
 })();
